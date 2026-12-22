@@ -167,6 +167,16 @@ The `category_fields` response contains the field definitions applicable to the 
 
 When submitting `field_values_input` (a list of objects with `field`, `value` and optionally `notify_on_date`), each item must include a string `field` UUID. Field IDs must belong to the same inventory and may not be duplicated in the submitted list. `notify_on_date` must be a boolean; only date fields may set it to `true`. The serializer updates submitted values but does not delete existing values omitted from the list.
 
+#### Low Stock
+
+Entry responses include the read-only field `low_stock`. It is `true` for an article with `stock_tracking` whose `quantity` is at or below its minimum quantity, and `false` for everything else. It follows the same rule as the [low-stock notifications](./scheduled-notifications).
+
+The minimum quantity is the value of the global field with the key `minimum_quantity`. Without one, `low_stock` is `false`.
+
+:::note
+`low_stock` is available after v1.8.0.
+:::
+
 #### Product Barcodes
 
 Entry responses include `barcodes`, a list of `{"kind": ..., "value": ...}`. To set them, send `barcodes_input` when creating or updating an entry. It replaces all barcodes of the entry, so send the full list; an empty list removes them all, and leaving it out keeps them.
