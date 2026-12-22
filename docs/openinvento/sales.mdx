@@ -1,0 +1,76 @@
+---
+sidebar_position: 13
+---
+
+# Sales
+
+:::info[Available after v1.8.1]
+The sales module is not part of v1.8.1 and earlier. Enable it in **Settings** &rarr; **Admin settings (instance)** &rarr; **Modules**, see [Additional Modules](./modules#manage-modules).
+:::
+
+The optional **sales** module marks articles as for sale and records what was sold. Only the members of the inventory see it. Every member can offer articles, record sales and undo them.
+
+:::note
+OpenInvento handles no payment, invoices, contracts, shipping or taxes. If you sell commercially, you have duties that the app doesn't cover.
+:::
+
+## Offer an article
+
+Open the article and switch on **For sale** in the **Sales** card. Fill in the form and click **Save offer**.
+
+| Field | Meaning |
+| --- | --- |
+| **Price** | **Name a price** (per piece), **Make an offer** if you have no price in mind, or **To give away** |
+| **Negotiable** | Only a note next to the price |
+| **Currency** | Only asked for the first price in an inventory, see [Currency](#currency) |
+| **Pieces** | How much of the stock is for sale, only shown for more than one piece |
+| **Text for buyers** | For example the condition, or what comes with it |
+
+Boxes, shelves and areas can't be offered.
+
+### Keep some pieces
+
+The stock for sale is separate from the quantity of the article. For example, you have 10 clamps and want to keep 2:
+
+| **Pieces** | You enter | For sale now | After buying 5 more | After using up 5 |
+| --- | --- | --- | --- | --- |
+| **Keep some, sell the rest** (default) | 2 to keep | 8 | 13 | 3 |
+| **Sell a fixed number** | 8 for sale | 8 | 8 | 5 |
+
+If nothing is left to sell because of the pieces you keep, the offer pauses. It continues once there are more pieces in stock.
+
+## Record a sale
+
+Click **Record sale** on the article or on the **Sales** page in the sidebar. Enter the number of pieces and the price per piece that was paid. The asking price is filled in, and you can change it.
+
+- The sold pieces are taken out of the quantity of the article. You can't sell more pieces than are for sale.
+- When the last piece is sold, the offer ends. The article stays with quantity 0, and its card shows when it was sold and for how much. Adding stock later doesn't offer it again; switch on **For sale** for that.
+- If the article has a minimum quantity, a sale can lead to a low stock notification.
+- The module doesn't know about [loans](./modules#loan-module) yet. Check yourself that the pieces aren't lent out.
+
+The **Sales** page lists everything that is for sale in the selected inventory, and everything that was sold. A sale doesn't name the buyer. It stays in the list when the article is deleted.
+
+**Undo** deletes a sale and puts the pieces back. An offer that ended with this sale continues. If the article was deleted or moved to another inventory, only the sale is deleted.
+
+## Currency
+
+All prices of an inventory have the same currency. Change it at the bottom of the **Sales** page. Nothing is converted: the prices of the offers keep their numbers, and past sales keep their old currency.
+
+An article that is moved to another inventory is no longer for sale until you offer it there.
+
+## API
+
+The module serves its data below `/api/sales/`, for browser sessions and [API keys](./externalAPI):
+
+| Endpoint | Methods | Purpose |
+| --- | --- | --- |
+| `/api/sales/entries/<uuid>/` | `GET`, `PUT`, `DELETE` | The offer of an article, with its quantity, currency and last sale; offer it or replace the offer; take it off sale |
+| `/api/sales/entries/<uuid>/sell/` | `POST` | Record a sale: `{"quantity": 1, "price": "40.00"}` |
+| `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
+| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The currency: `{"currency": "EUR"}` |
+| `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale |
+| `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
+
+`PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`) and `stock_number` (the pieces to keep, or the pieces for sale). Fields you leave out get their default.
+
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, or `sales_not_enough_pieces` with the free pieces in `params.available`.
