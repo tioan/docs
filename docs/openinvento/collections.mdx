@@ -21,6 +21,18 @@ The optional **collections** module groups articles and boxes of one inventory, 
 
 A collection belongs to one inventory. An entry that is moved to another inventory drops out of the collections of its old inventory.
 
+### Kits
+
+:::info[Available after v1.8.0]
+Kits in collections are not part of v1.8.0 and earlier. They need the **loans** module.
+:::
+
+If the inventory has kits, the collection's page has a section **Kits**. Pick a kit and click **Add**. Visitors of a public collection then see the kit with its contents, and can [ask to borrow](./collection-loan-requests) it as a whole, also together with entries.
+
+:::warning
+Visitors see the names and numbers of the items in a kit, even of items that aren't in the collection themselves. The owner can hide a kit from the public view.
+:::
+
 ## Owner and editing
 
 Under **Owner and editing** the owner chooses **Who can edit**:
@@ -44,6 +56,9 @@ The module serves collections below `/api/collections/`, for browser sessions an
 | `/api/collections/<uuid>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One collection with its entries and where they are |
 | `/api/collections/<uuid>/entries/` | `POST` | Add entries: `{"entries": ["<entry uuid>", ...]}` |
 | `/api/collections/<uuid>/entries/<entry uuid>/` | `DELETE` | Remove an entry |
+| `/api/collections/<uuid>/kits/` | `POST` | Add kits: `{"kits": [<id>, ...]}` |
+| `/api/collections/<uuid>/kits/candidates/` | `GET` | The kits of the inventory |
+| `/api/collections/<uuid>/kits/<id>/` | `PATCH`, `DELETE` | Hide it from the public view with `{"hidden": true}` (owner only), or remove it |
 | `/api/collections/<uuid>/transfer/` | `POST` | Pass it on: `{"owner": "<user uuid>"}` |
 | `/api/collections/<uuid>/take-over/` | `POST` | Take over a collection without an owner |
 | `/api/collections/<uuid>/cover/` | `GET`, `PUT`, `DELETE` | The cover image (multipart field `cover`) |

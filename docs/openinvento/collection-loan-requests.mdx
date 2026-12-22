@@ -8,7 +8,7 @@ sidebar_position: 13
 Loan requests are not part of v1.8.0 and earlier. They need the **collections** and the **loans** module, see [Additional Modules](./modules#manage-modules).
 :::
 
-Visitors of a public [collection](./collections) can ask to borrow an entry, without an account. You see who asks for what and when, and accept or decline. This suits a library of things, a club or a hack/makespace that lends tools to its neighbors.
+Visitors of a public [collection](./collections) can ask to borrow one or more entries, without an account. You see who asks for what and when, and accept or decline. This suits a library of things, a club or a hack/makespace that lends tools to its neighbors.
 
 Requests are off until the owner of a collection switches them on.
 
@@ -41,19 +41,32 @@ A visitor picks the days and, for articles, how many, and enters a name and an e
 
 <img src={require('@site/static/img/collections/loan-request-form.png').default} alt="The request form with the calendar of taken days" width="384" />
 
+### Ask for several entries
+
+**Choose more items** in the form leads back to the page, where the visitor adds up to 20 entries with **Add to request**. **Continue** opens the form again, with everything entered so far. The visitor enters the contact details only once.
+
+- **Same period for all items** is on at first. Switched off, every entry gets its own first and last day.
+- **I need everything together** means that the request is accepted as a whole or not at all.
+
+### After sending
+
 After sending, the visitor gets a private link that shows the answer. **OpenInvento sends no email**, and the link can't be shown again, so visitors should save it. With **Remember on this device** the browser keeps the link, and the public page then lists the visitor's requests. Anyone who uses the same browser sees that list too.
 
-As long as a request is open, the visitor can withdraw it through the link. That deletes the request with all its details.
+For several entries, the link shows the answer for each of them.
+
+As long as a request is open, the visitor can withdraw it through the link. That deletes the whole request with all its details.
 
 A request can start up to 365 days ahead and last up to 90 days. A collection takes up to 50 open requests, and one IP address can send 10 per hour.
 
 ## Answer a request
 
-Whoever decides gets a notification in OpenInvento. The collection's page lists the requests under **Loan requests**, each with a hint whether the entry is free on these days.
+Whoever decides gets a notification in OpenInvento. The collection's page lists the requests under **Loan requests**, each with a hint for every entry whether it is free on its days. A request for several entries is one item in the list and sends one notification.
 
 ![The list of loan requests with the buttons Accept, Decline and Reply by email](/img/collections/loan-requests.png)
 
-- **Accept** reserves the entry for these days, in your name and with the visitor's name in the note. You hand it out from the **Loans** page like any other reservation. Accepting isn't possible if the entry isn't free.
+- **Accept** reserves the entry for these days, in your name and with the visitor's name in the note. You hand it out from the **Loans** page like any other reservation. Accepting isn't possible if the entry isn't free. A [kit](./collections#kits) is reserved with everything in it.
+- For several entries, **Accept** asks what to accept. What you tick is reserved, the rest is declined, and the visitor gets one answer. If the visitor needs everything together, you can only accept all of it.
+- If something you ticked is no longer free, nothing is reserved yet. OpenInvento names it and asks whether to **Accept the rest** or to cancel.
 - **Decline** reserves nothing.
 - With both you can add a message, for example where and when to pick the entry up. The visitor sees it behind the private link.
 - **Reply by email** opens a prepared email in your own mail program. The visitor then sees your email address.
@@ -63,7 +76,7 @@ The visitor's link follows the loan: it also shows when the entry was handed out
 ## Contact details
 
 - Only the owner sees the contact details, or all members with **All members can decide**. The form tells visitors which of the two applies.
-- A request is finished once it is declined, cancelled or expired, or the entry was returned. After the time you chose, a daily job deletes it with the contact details. Changing the time only applies to new requests. You can also delete a finished request yourself.
+- A request is finished once it is declined, cancelled or expired, or everything accepted was returned. After the time you chose, a daily job deletes it with the contact details. Changing the time only applies to new requests. You can also delete a finished request yourself.
 - After an accepted request the visitor's name stays in the loan history.
 - Deleting a collection deletes its requests and contact details. Reservations and loans stay.
 - Passing a collection on also passes on its requests. If a collection loses its owner and another member takes it over, it is private and requests are off until the new owner switches them on again.
@@ -76,6 +89,6 @@ For those who decide, below `/api/collections/`:
 | --- | --- | --- |
 | `/api/collections/<uuid>/public/requests/` | `PATCH` | Settings, owner only: `requests_enabled`, `members_decide`, `period_info` (`none`, `check` or `calendar`), `request_retention_days` (`7`, `30` or `90`) |
 | `/api/collections/<uuid>/requests/` | `GET` | List the requests |
-| `/api/collections/<uuid>/requests/<request uuid>/accept/` | `POST` | Accept, optionally with an `answer` |
+| `/api/collections/<uuid>/requests/<request uuid>/accept/` | `POST` | Accept, optionally with an `answer`. For several entries, `items` lists the ids of those to accept; the others are declined |
 | `/api/collections/<uuid>/requests/<request uuid>/decline/` | `POST` | Decline, optionally with an `answer` |
 | `/api/collections/<uuid>/requests/<request uuid>/` | `DELETE` | Delete a finished request |
