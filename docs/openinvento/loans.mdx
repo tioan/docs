@@ -1,0 +1,30 @@
+---
+sidebar_position: 14
+---
+
+# Loans
+
+The optional **loans** module records which articles and boxes are lent out and when they are due back. Enable it in **Settings** &rarr; **Admin settings (instance)** &rarr; **Modules**, see [Additional Modules](./modules#manage-modules). Then open **Loans** in the sidebar.
+
+## Lend something
+
+1. Under **Record a loan**, pick the article or box. For an article, enter the **Quantity**.
+2. Set a **Due date** if you like. Without one, the loan stays open until it is returned.
+3. Use **Notes** for who has it and how to reach them. There is no separate field for the borrower.
+4. Click **Record loan**.
+
+**Your loans** lists the loans you recorded, in all your inventories, with their due dates and notes. Only you see this list. Click **Mark returned** when something comes back; the loan then stays in the list with the day of its return.
+
+:::note
+OpenInvento doesn't compare a loan with other loans: you can record more pieces than there are. It also sends no reminder when a loan is due.
+:::
+
+## API
+
+The module serves loans below `/api/loans/`, for browser sessions and [API keys](./externalAPI). An API key sees the same as its user.
+
+| Endpoint | Methods | Purpose |
+| --- | --- | --- |
+| `/api/loans/` | `GET`, `POST` | List your loans; record one with `entry`, `quantity`, `due_at` (date and time) and `notes` |
+| `/api/loans/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One of your loans |
+| `/api/loans/<id>/return/` | `POST` | Mark it as returned |
