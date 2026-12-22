@@ -16,12 +16,41 @@ External API requests authenticate using an **API Key**. API keys work for all e
 
 1. Log in to the OpenInvento web interface.
 2. Navigate to **Settings** &rarr; **API Keys**.
-3. Click **Create API Key**, enter a descriptive label (e.g. `Warehouse Scanner Script`), and confirm.
+3. Enter a descriptive name (e.g. `Warehouse Scanner Script`), choose a [scope](#scopes), and click **Create API key**.
 4. Copy your secret API key immediately.
 
 :::caution Secret Key Visibility
 The full key is only displayed once upon creation. Store it securely in your secrets manager or `.env` file.
 :::
+
+### Scopes
+
+:::info[Available after v1.8.0]
+Scopes are not part of v1.8.0 and earlier. A key created there can do what **Write** allows. It keeps working after the update and gets the scope **Write**.
+:::
+
+The scope limits what a script can do with the key. Choose the lowest one that is enough, so that a leaked key does as little harm as possible. A higher scope includes the lower ones.
+
+| Scope | Allows |
+| :--- | :--- |
+| **Read** (`read`) | Reading entries, categories, tags and the dashboard, searching, and exporting an inventory. It also covers code and barcode lookup, PDF label sheets and label images, although these are `POST` requests. Enough for a [Prometheus scraper](./prometheus-metrics) |
+| **Write** (`write`) | Also creating, changing and deleting entries, categories, fields, tags and attachments, creating and importing inventories, lending and returning, and the settings of the product data providers |
+| **Admin** (`admin`) | Also listing, adding and removing the members of an inventory, and reading, renaming and deleting the inventory itself at `/api/inventories/{inventory_uuid}/` |
+
+A key never reaches more than its user, whatever its scope. No key can manage API keys, users or instance settings, or download the instance backup; that needs a login in the browser.
+
+If the scope is too low, nothing is changed and the API answers `403`. `required` names the scope the request needs:
+
+```json
+{
+  "detail": "This API key has the scope 'read', the request needs 'write'.",
+  "code": "api_key_scope_insufficient",
+  "params": { "scope": "read", "required": "write" },
+  "error": "This API key has the scope 'read', the request needs 'write'."
+}
+```
+
+The list under **Settings** &rarr; **API keys** shows the scope of each key. The web interface can't change it afterwards: create a new key and revoke the old one.
 
 ---
 
@@ -53,7 +82,7 @@ curl -H "Authorization: Api-Key oiv_live_abc123456789..." \
 | `204 No Content` | The deletion or update succeeded with no body returned. |
 | `400 Bad Request` | Missing or invalid request parameters/payload. |
 | `401 Unauthorized` | Invalid, revoked, or missing API key. |
-| `403 Forbidden` | Access denied to the requested inventory or resource. |
+| `403 Forbidden` | Access denied to the requested inventory or resource, or the [scope](#scopes) of the API key is too low. |
 | `404 Not Found` | The requested object does not exist. |
 
 ---
