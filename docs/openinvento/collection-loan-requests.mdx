@@ -1,0 +1,81 @@
+---
+sidebar_position: 13
+---
+
+# Loan Requests from Visitors
+
+:::info[Available after v1.8.0]
+Loan requests are not part of v1.8.0 and earlier. They need the **collections** and the **loans** module, see [Additional Modules](./modules#manage-modules).
+:::
+
+Visitors of a public [collection](./collections) can ask to borrow an entry, without an account. You see who asks for what and when, and accept or decline. This suits a library of things, a club or a hack/makespace that lends tools to its neighbors.
+
+Requests are off until the owner of a collection switches them on.
+
+## Switch requests on
+
+Open the collection and share it under **Public view** with **Share through a public link**. Then switch on **Visitors can ask to borrow entries**. Only the owner sees these settings:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **Visitors can ask to borrow entries** | off | Shows **Ask to borrow** at every entry of the public page |
+| **All members can decide** | off | All members of the inventory see new requests with the contact details, get the notification, and can accept or decline. Requests made before stay with the owner |
+| **What visitors learn about free days** | **Nothing** | See [Free days](#free-days) |
+| **Delete finished requests after** | 30 days | 7, 30 or 90 days. The form tells visitors |
+
+![The settings for loan requests in the public view section of a collection](/img/collections/loan-settings.png)
+
+### Free days
+
+| Choice | What visitors learn |
+| --- | --- |
+| **Nothing** | Every request is sent. Only those who decide see whether the days are free |
+| **"Not free" when they send a request** | A request for taken days is refused. By trying days, visitors can find out until when an entry is taken |
+| **A calendar of the taken days** | The form shows a calendar with the days on which nothing is free |
+
+Visitors never see who has an entry.
+
+## What visitors do
+
+A visitor picks the days and, for articles, how many, and enters a name and an email address. A phone number or messenger and a message are optional.
+
+<img src={require('@site/static/img/collections/loan-request-form.png').default} alt="The request form with the calendar of taken days" width="384" />
+
+After sending, the visitor gets a private link that shows the answer. **OpenInvento sends no email**, and the link can't be shown again, so visitors should save it. With **Remember on this device** the browser keeps the link, and the public page then lists the visitor's requests. Anyone who uses the same browser sees that list too.
+
+As long as a request is open, the visitor can withdraw it through the link. That deletes the request with all its details.
+
+A request can start up to 365 days ahead and last up to 90 days. A collection takes up to 50 open requests, and one IP address can send 10 per hour.
+
+## Answer a request
+
+Whoever decides gets a notification in OpenInvento. The collection's page lists the requests under **Loan requests**, each with a hint whether the entry is free on these days.
+
+![The list of loan requests with the buttons Accept, Decline and Reply by email](/img/collections/loan-requests.png)
+
+- **Accept** reserves the entry for these days, in your name and with the visitor's name in the note. You hand it out from the **Loans** page like any other reservation. Accepting isn't possible if the entry isn't free.
+- **Decline** reserves nothing.
+- With both you can add a message, for example where and when to pick the entry up. The visitor sees it behind the private link.
+- **Reply by email** opens a prepared email in your own mail program. The visitor then sees your email address.
+
+The visitor's link follows the loan: it also shows when the entry was handed out or returned, when the reservation was cancelled, or when the days have passed.
+
+## Contact details
+
+- Only the owner sees the contact details, or all members with **All members can decide**. The form tells visitors which of the two applies.
+- A request is finished once it is declined, cancelled or expired, or the entry was returned. After the time you chose, a daily job deletes it with the contact details. Changing the time only applies to new requests. You can also delete a finished request yourself.
+- After an accepted request the visitor's name stays in the loan history.
+- Deleting a collection deletes its requests and contact details. Reservations and loans stay.
+- Passing a collection on also passes on its requests. If a collection loses its owner and another member takes it over, it is private and requests are off until the new owner switches them on again.
+
+## API
+
+For those who decide, below `/api/collections/`:
+
+| Endpoint | Methods | Purpose |
+| --- | --- | --- |
+| `/api/collections/<uuid>/public/requests/` | `PATCH` | Settings, owner only: `requests_enabled`, `members_decide`, `period_info` (`none`, `check` or `calendar`), `request_retention_days` (`7`, `30` or `90`) |
+| `/api/collections/<uuid>/requests/` | `GET` | List the requests |
+| `/api/collections/<uuid>/requests/<request uuid>/accept/` | `POST` | Accept, optionally with an `answer` |
+| `/api/collections/<uuid>/requests/<request uuid>/decline/` | `POST` | Decline, optionally with an `answer` |
+| `/api/collections/<uuid>/requests/<request uuid>/` | `DELETE` | Delete a finished request |
