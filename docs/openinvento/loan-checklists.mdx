@@ -29,7 +29,7 @@ For lending and for returning, there is one checklist per place, and the most sp
 
 ## When you lend something out
 
-**Record loan** opens the checklist before anything is saved. The same happens when you lend out a reservation or a kit; for a kit, the dialog asks for each of its items. Reserving asks nothing.
+**Record loan** opens the checklist before anything is saved. The same happens when you lend out a reservation or a kit; for a kit or for several items at once, one dialog asks for each of them. Reserving asks nothing.
 
 Tick what is done and confirm with **Lend out**. You can add a note to each item. While a **Required** item is open, nothing is lent out. Other items may stay open.
 
@@ -37,7 +37,7 @@ The answers are kept with the loan: open **Lending checklist** under **Your loan
 
 ## When something comes back
 
-**Mark returned** and **Return everything** open the checklist for returning. Choose **OK** or **Problem** for each item. For a problem, describe what is wrong.
+**Mark returned**, **Return everything** and **Return selected** open the checklist for returning. Choose **OK** or **Problem** for each item. For a problem, describe what is wrong.
 
 A **Required** item needs an answer before the loan is marked as returned. **Problem** is an answer too, so broken things can come back.
 
@@ -61,13 +61,13 @@ In the public view of a collection, an entry shows neither **Available** nor **L
 | --- | --- | --- |
 | `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend` or `return`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text`, `required` and, for returning, `blocks_lending` |
 | `/api/loans/checklists/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One checklist; `items` always replaces the whole list |
-| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` or `?kind=return`, and one of `entry=<uuid>`, `kit=<id>` or `kit_loan=<id>` |
+| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` or `?kind=return`, and what you want to lend out or return: `entry=<uuid>` and `kit=<id>`, `loan=<id>`, or `kit_loan=<id>`. Repeat `entry`, `kit` and `loan` for several |
 | `/api/loans/problems/` | `GET` | List the open problems (`?inventory=<uuid>` or `?entry=<uuid>`) |
 | `/api/loans/problems/<id>/resolve/` | `POST` | Mark a problem as resolved |
 
 The switches are `lending_checklists` and `return_checklists` in `/api/loans/settings/<inventory uuid>/`.
 
-Required items also apply to loans and returns through the API. Send the answers along when you create or return a loan, lend out a reservation, or lend out or return a kit:
+Required items also apply to loans and returns through the API. Send the answers along when you create or return a loan, lend out a reservation, lend out or return a kit, or do so with several items at once:
 
 ```json
 {
@@ -76,4 +76,4 @@ Required items also apply to loans and returns through the API. Send the answers
 }
 ```
 
-The `state` is `open` or `done`, and for a return also `problem`. For a kit, every answer also needs the `entry` it is for. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`. Blocked pieces return `entry_held` with the number of pieces that can still be lent. A loan with an open problem can't be deleted (`loan_has_problem`).
+The `state` is `open` or `done`, and for a return also `problem`. For a kit and when you lend out several items, every answer also needs the `entry` it is for; when you return several loans, the `loan`. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`. Blocked pieces return `entry_held` with the number of pieces that can still be lent. A loan with an open problem can't be deleted (`loan_has_problem`).
