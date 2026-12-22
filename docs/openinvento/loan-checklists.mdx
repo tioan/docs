@@ -45,13 +45,23 @@ A **Required** item needs an answer before the loan is marked as returned. **Pro
 
 The answers are under **Return checklist** in **Your loans**.
 
+## Open problems
+
+A problem stays open until someone clicks **Mark as resolved**. All members of the inventory see the open problems with their notes, and all can resolve them. The problems are listed under **Open problems** on the **Loans** page and on the page of the article or box. The name of the member who reported a problem is only shown if [**Show who lends and reserves**](./loans#who-sees-what) is on.
+
+Whoever lends the item out next sees its open problems first, but can still lend it out.
+
+To prevent that, switch on **A problem blocks lending until it is resolved** for an item of the checklist for returning. The pieces that came back with this problem then can't be lent out or reserved. If four of ten screw clamps came back broken, the other six stay available. Switching the checklists off doesn't release blocked pieces; only resolving the problem does.
+
 ## API
 
 | Endpoint | Methods | Purpose |
 | --- | --- | --- |
-| `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend` or `return`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text` and `required` |
+| `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend` or `return`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text`, `required` and, for returning, `blocks_lending` |
 | `/api/loans/checklists/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One checklist; `items` always replaces the whole list |
 | `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` or `?kind=return`, and one of `entry=<uuid>`, `kit=<id>` or `kit_loan=<id>` |
+| `/api/loans/problems/` | `GET` | List the open problems (`?inventory=<uuid>` or `?entry=<uuid>`) |
+| `/api/loans/problems/<id>/resolve/` | `POST` | Mark a problem as resolved |
 
 The switches are `lending_checklists` and `return_checklists` in `/api/loans/settings/<inventory uuid>/`.
 
@@ -64,4 +74,4 @@ Required items also apply to loans and returns through the API. Send the answers
 }
 ```
 
-The `state` is `open` or `done`, and for a return also `problem`. For a kit, every answer also needs the `entry` it is for. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`.
+The `state` is `open` or `done`, and for a return also `problem`. For a kit, every answer also needs the `entry` it is for. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`. Blocked pieces return `entry_held` with the number of pieces that can still be lent. A loan with an open problem can't be deleted (`loan_has_problem`).
