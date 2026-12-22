@@ -8,7 +8,7 @@ sidebar_position: 13
 The sales module is not part of v1.8.1 and earlier. Enable it in **Settings** &rarr; **Admin settings (instance)** &rarr; **Modules**, see [Additional Modules](./modules#manage-modules).
 :::
 
-The optional **sales** module marks articles as for sale and records what was sold. Only the members of the inventory see it. Every member can offer articles, record sales and undo them.
+The optional **sales** module marks articles as for sale and records what was sold. Only the members of the inventory see it, unless you share a [public page](#public-sales-page). Without a public page, every member can offer articles, record sales and undo them.
 
 :::note
 OpenInvento handles no payment, invoices, contracts, shipping or taxes. If you sell commercially, you have duties that the app doesn't cover.
@@ -82,6 +82,36 @@ The **Sales** page lists everything that is for sale in the selected inventory, 
 
 **Undo** deletes a sale and puts the pieces back. An offer that ended with this sale continues. If the article was deleted or moved to another inventory, only the sale is deleted.
 
+## Public sales page
+
+You can show what is for sale to people without an account. At the bottom of the **Sales** page, switch on **Share what is for sale through a public link** and send the link to whoever should see it.
+
+:::warning[Everyone with the link sees it]
+There is no sign-in, and the link can be passed on. The dialog lists which articles and kits become public. What you offer later is public at once.
+:::
+
+| Visitors see | Visitors never see |
+| --- | --- |
+| Name, photo, price, **Negotiable** and the text for buyers | Location, identifier and description of the article |
+| How many pieces are for sale | The quantity in stock and how many you keep |
+| Whether it is available, reserved for someone else, or lent out | For whom it is held or to whom it is lent, and your notes |
+| The articles in a kit that is for sale, and the kit an article belongs to | Kits that aren't for sale, and past sales |
+
+- A kit names all its articles, also those that aren't for sale on their own.
+- Regular visitors can notice that the number of pieces changes, for example after you used some up.
+- An offer without pieces for sale isn't shown.
+- Search engines are asked not to list the page.
+
+You can add a text for the top of the page, for example how to pick things up. **Create a new link** replaces the link, and the old one stops working at once. Switching the page off keeps the link, so it works again later.
+
+### Who can offer and sell
+
+Whoever switches the page on becomes its **owner**. From then on, only the owner offers articles, holds pieces, records sales and changes the currency. The other members still see everything on the **Sales** page.
+
+- **All members can offer and sell** allows it for everyone again. What they offer is public at once while the page is public.
+- **Pass on to** makes another member the owner. The page stays public.
+- If the owner leaves the inventory, the page becomes private, and any member can take it over. It stays private until the new owner switches it on.
+
 ## Currency
 
 All prices of an inventory have the same currency. Change it at the bottom of the **Sales** page. Nothing is converted: the prices of the offers keep their numbers, and past sales keep their old currency.
@@ -102,11 +132,17 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
 | `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces or kits, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
-| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The currency: `{"currency": "EUR"}` |
+| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description` and `members_offer` |
+| `/api/sales/inventories/<uuid>/public/` | `PUT`, `DELETE` | Make the sales page public or private |
+| `/api/sales/inventories/<uuid>/public/new-link/` | `POST` | Replace the public link |
+| `/api/sales/inventories/<uuid>/transfer/` | `POST` | Pass the page on: `{"owner": "<uuid of a member>"}` |
+| `/api/sales/inventories/<uuid>/take-over/` | `POST` | Take over a page without an owner: `{"keep_link": true}` keeps the old link |
 | `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale |
 | `/api/sales/inventories/<uuid>/kits/` | `GET` | The kits of the inventory, with the offer of those that are for sale |
 | `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
+| `/api/sales/public/<token>/` | `GET` | The public page, without sign-in |
+| `/api/sales/public/<token>/offers/<id>/image/` | `GET` | The photo of an article on it, without sign-in |
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`), `stock_number` (the pieces to keep, or the pieces for sale) and `only_in_kits`. A kit only has the first three. Fields you leave out get their default.
 
-Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For the last three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`.
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
