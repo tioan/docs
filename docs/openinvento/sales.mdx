@@ -105,6 +105,26 @@ There is no sign-in, and the link can be passed on. The dialog lists which artic
 
 You can add a text for the top of the page, for example how to pick things up. **Create a new link** replaces the link, and the old one stops working at once. Switching the page off keeps the link, so it works again later.
 
+### Show only one collection
+
+If the collections module is enabled, visitors can narrow the page down to one collection. They only see the names of **public** collections in which something is for sale. Entries that are hidden in the public view of a collection don't count.
+
+To send someone straight to one collection, choose it under **Link to one collection** below the public link, and copy the link. It looks like this:
+
+```text
+https://inventory.example.org/public/sales/<link>?collection=<id>
+```
+
+- The link stays the same when you rename the collection or create a new public link for it. It stops working when you create a new link for the sales page.
+- Visitors can switch to another collection or click **Show everything**. A request they are putting together stays, so it can have articles from several collections.
+- If the collection is private, or nothing in it is for sale, the link shows the whole page. Nothing tells visitors why.
+
+### Prices on the page of a collection
+
+The owner of a public collection can switch on **Show what is for sale** in its public view. Visitors of the collection then also see the price and the number of pieces, as long as the sales page is public. If the sales page takes [requests](#requests-from-buyers), **I'm interested** opens it with the article already in the request. Visitors therefore also get the link of the sales page.
+
+Articles that are only sold as part of a kit have no price there.
+
 ### Who can offer and sell
 
 Whoever switches the page on becomes its **owner**. From then on, only the owner offers articles, holds pieces, records sales and changes the currency. The other members still see everything on the **Sales** page.
