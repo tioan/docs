@@ -86,6 +86,20 @@ Anyone who has the link sees the loans and reservations of the inventory without
 
 The calendar app, or the service behind it, must be able to reach OpenInvento. If a proxy in front of OpenInvento asks for a login, it has to let `/api/loans/ical/` through.
 
+## Kits
+
+:::info[Available after v1.8.0]
+Kits are not part of v1.8.0 and earlier.
+:::
+
+A kit is a list of articles and boxes that are lent out together, like a camera with its batteries and lenses. **Kits** on the **Loans** page shows the kits of the selected inventory. Every member can create, change, delete and lend them.
+
+- **New kit** takes a name and the items, each with a quantity.
+- **Lend out** asks for an optional due date and notes. **Lend out all items** then lends everything or nothing: if one item isn't free, OpenInvento names it and records no loan. Unlike for a single loan, other loans count here too.
+- **Your loans** shows the kit as one entry with what is still missing. Return the items one by one with **Mark returned**, or all at once with **Return everything**.
+
+Changing or deleting a kit changes nothing about its items or about loans you already made. An item that is moved to another inventory drops out of the kit. A kit can't be reserved as a whole; reserve its items instead.
+
 ## API
 
 The module serves loans below `/api/loans/`, for browser sessions and [API keys](./externalAPI). An API key sees the same as its user.
@@ -100,7 +114,11 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 | `/api/loans/reservations/<id>/cancel/` | `POST` | Cancel it |
 | `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The setting `show_names` |
 | `/api/loans/calendar/<inventory uuid>/` | `GET` | Loans and reservations from one day to another, at most 100 days: `?from=2026-12-01&to=2026-12-31` |
+| `/api/loans/kits/` | `GET`, `POST` | List the kits (`?inventory=<uuid>`); create one with `inventory`, `name` and `items`, each with `entry` and `quantity` |
+| `/api/loans/kits/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One kit; `items` always replaces the whole list |
+| `/api/loans/kits/<id>/lend/` | `POST` | Lend out all items, optionally with `due_at` and `notes` |
+| `/api/loans/kit-loans/<id>/return/` | `POST` | Return everything that is still out; the id is the `kit_loan` of the loans |
 
 The link for calendar apps can only be created and revoked in a browser session, not with an API key.
 
-If something isn't free, the answer is `409` with a `code`: `entry_not_available` with the number of free pieces, or `entry_reserved` with the first reserved day.
+If something isn't free, the answer is `409` with a `code`: `entry_not_available` with the number of free pieces, `entry_reserved` with the first reserved day, or `kit_item_not_available` with the item of the kit.
