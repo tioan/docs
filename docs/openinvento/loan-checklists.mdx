@@ -8,21 +8,21 @@ sidebar_position: 15
 Checklists are not part of v1.8.0 and earlier. They belong to the [loans module](./loans).
 :::
 
-A checklist names what to do when something is lent out, like giving a short introduction or including the manual. Checklists are off until you switch them on for an inventory.
+A checklist names what to do when something is lent out or comes back, like giving a short introduction or checking that it still works. There are separate checklists for lending and for returning. Both are off until you switch them on for an inventory.
 
 ## Set up a checklist
 
 1. Open **Loans** and then **Checklists**. The page belongs to the selected inventory.
-2. Turn on the switch next to **When lending**.
-3. Click **New checklist** and choose under **Applies to** whether it is for the **Whole inventory**, a **Category** or a **Single item**.
+2. Turn on the switch next to **When lending** or **When returning**.
+3. Click **New checklist** in that section and choose under **Applies to** whether it is for the **Whole inventory**, a **Category** or a **Single item**.
 4. Add up to 30 items with **Add item**, put them in order, and choose for each whether it is **Required**.
 5. Click **Save checklist**.
 
-Every member of the inventory can change the checklists and the switch. Switching off keeps the lists for later.
+Every member of the inventory can change the checklists and the switches. Switching off keeps the lists for later.
 
 ### Which checklist applies
 
-There is one checklist per place, and the most specific one applies: first the one for the single item, then the one for its category, then the one for the whole inventory.
+For lending and for returning, there is one checklist per place, and the most specific one applies: first the one for the single item, then the one for its category, then the one for the whole inventory.
 
 - To use the more general checklist too, switch on **Also use the more general checklist**. Its items come first. The form shows which items that adds.
 - To turn the checklist off for a category or a single item, save a checklist for it without items.
@@ -35,17 +35,27 @@ Tick what is done and confirm with **Lend out**. You can add a note to each item
 
 The answers are kept with the loan: open **Lending checklist** under **Your loans** to see them. Changing or deleting a checklist later doesn't change them.
 
+## When something comes back
+
+**Mark returned** and **Return everything** open the checklist for returning. Choose **OK** or **Problem** for each item. For a problem, describe what is wrong.
+
+A **Required** item needs an answer before the loan is marked as returned. **Problem** is an answer too, so broken things can come back.
+
+![The checklist for returning, with one item marked as a problem](/img/loans/return-checklist.png)
+
+The answers are under **Return checklist** in **Your loans**.
+
 ## API
 
 | Endpoint | Methods | Purpose |
 | --- | --- | --- |
-| `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text` and `required` |
+| `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend` or `return`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text` and `required` |
 | `/api/loans/checklists/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One checklist; `items` always replaces the whole list |
-| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` and one of `entry=<uuid>` or `kit=<id>` |
+| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` or `?kind=return`, and one of `entry=<uuid>`, `kit=<id>` or `kit_loan=<id>` |
 
-The switch is `lending_checklists` in `/api/loans/settings/<inventory uuid>/`.
+The switches are `lending_checklists` and `return_checklists` in `/api/loans/settings/<inventory uuid>/`.
 
-Required items also apply to loans created through the API. Send the answers along when you create a loan, or lend out a reservation or a kit:
+Required items also apply to loans and returns through the API. Send the answers along when you create or return a loan, lend out a reservation, or lend out or return a kit:
 
 ```json
 {
@@ -54,4 +64,4 @@ Required items also apply to loans created through the API. Send the answers alo
 }
 ```
 
-For a kit, every answer also needs the `entry` it is for. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`.
+The `state` is `open` or `done`, and for a return also `problem`. For a kit, every answer also needs the `entry` it is for. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`.
