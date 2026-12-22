@@ -92,9 +92,10 @@ There is no sign-in, and the link can be passed on. The dialog lists which artic
 
 | Visitors see | Visitors never see |
 | --- | --- |
-| Name, photo, price, **Negotiable** and the text for buyers | Location, identifier and description of the article |
+| Name, image, price, **Negotiable** and the text for buyers | Location, identifier and description of the article |
 | How many pieces are for sale | The quantity in stock and how many you keep |
 | Whether it is available, reserved for someone else, or lent out | For whom it is held or to whom it is lent, and your notes |
+| The further photos that you show to them, see [Photos](#photos) | The other photos |
 | The articles in a kit that is for sale, and the kit an article belongs to | Kits that aren't for sale, and past sales |
 
 - A kit names all its articles, also those that aren't for sale on their own.
@@ -104,6 +105,14 @@ There is no sign-in, and the link can be passed on. The dialog lists which artic
 - Search engines are asked not to list the page.
 
 You can add a text for the top of the page, for example how to pick things up. **Create a new link** replaces the link, and the old one stops working at once. Switching the page off keeps the link, so it works again later.
+
+### Photos
+
+Visitors always see the image of an article. Its [further photos](./concepts) can also show a receipt or a serial number, so buyers don't see them at first. Under **Further photos for buyers** in the **Sales** card of the article, tap a photo to show or hide it, or use **Show all** and **Hide all**. If you take the article off sale, the photos and your choice stay.
+
+A click on a photo opens all of them in full size. Visitors move between them with the buttons, the arrow keys or by swiping. A kit shows the photos of its articles that are on the page.
+
+Browsers don't keep the photos, so each visit loads them again. Visitors can change that for themselves: with **Keep photos in this browser**, their browser keeps them for 7 days. The page then loads faster and uses less data. After switching it off, the browser loads the photos again, but copies from before can stay on the device until the 7 days are over.
 
 ### Show only one collection
 
@@ -196,7 +205,8 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/inventories/<uuid>/kits/` | `GET` | The kits of the inventory, with the offer of those that are for sale |
 | `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
 | `/api/sales/public/<token>/` | `GET` | The public page, without sign-in |
-| `/api/sales/public/<token>/offers/<id>/image/` | `GET` | The photo of an article on it, without sign-in |
+| `/api/sales/public/<token>/offers/<id>/image/` | `GET` | The image of an article on it, without sign-in |
+| `/api/sales/public/<token>/offers/<id>/photos/<uuid>/` | `GET` | One of its further photos that buyers may see, without sign-in |
 | `/api/sales/inventories/<uuid>/requests/` | `GET` | The requests from buyers, with contact details |
 | `/api/sales/inventories/<uuid>/requests/decline-item/` | `POST` | Decline an article or kit in all open requests: `{"entry": "<uuid>"}` or `{"kit_id": 1}` |
 | `/api/sales/requests/<uuid>/accept/` | `POST` | Hold items: `{"items": [1], "answer": "..."}`; without `items`, all of them |
@@ -206,6 +216,8 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/public-requests/<token>/` | `GET`, `DELETE` | What became of a request; withdraw it, without sign-in |
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`), `stock_number` (the pieces to keep, or the pieces for sale) and `only_in_kits`. A kit only has the first three. Fields you leave out get their default.
+
+The public page lists the addresses of the visible photos of each article in `photos`, the image of the article first. Add `?small=1` for the small version, and `?keep=1` to allow the browser to keep the photo. Which further photos are visible is part of the [article](./externalAPI#further-photos-of-an-article): `is_public`.
 
 Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
 
