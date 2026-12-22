@@ -1,0 +1,57 @@
+---
+sidebar_position: 15
+---
+
+# Loan Checklists
+
+:::info[Available after v1.8.0]
+Checklists are not part of v1.8.0 and earlier. They belong to the [loans module](./loans).
+:::
+
+A checklist names what to do when something is lent out, like giving a short introduction or including the manual. Checklists are off until you switch them on for an inventory.
+
+## Set up a checklist
+
+1. Open **Loans** and then **Checklists**. The page belongs to the selected inventory.
+2. Turn on the switch next to **When lending**.
+3. Click **New checklist** and choose under **Applies to** whether it is for the **Whole inventory**, a **Category** or a **Single item**.
+4. Add up to 30 items with **Add item**, put them in order, and choose for each whether it is **Required**.
+5. Click **Save checklist**.
+
+Every member of the inventory can change the checklists and the switch. Switching off keeps the lists for later.
+
+### Which checklist applies
+
+There is one checklist per place, and the most specific one applies: first the one for the single item, then the one for its category, then the one for the whole inventory.
+
+- To use the more general checklist too, switch on **Also use the more general checklist**. Its items come first. The form shows which items that adds.
+- To turn the checklist off for a category or a single item, save a checklist for it without items.
+
+## When you lend something out
+
+**Record loan** opens the checklist before anything is saved. The same happens when you lend out a reservation or a kit; for a kit, the dialog asks for each of its items. Reserving asks nothing.
+
+Tick what is done and confirm with **Lend out**. You can add a note to each item. While a **Required** item is open, nothing is lent out. Other items may stay open.
+
+The answers are kept with the loan: open **Lending checklist** under **Your loans** to see them. Changing or deleting a checklist later doesn't change them.
+
+## API
+
+| Endpoint | Methods | Purpose |
+| --- | --- | --- |
+| `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text` and `required` |
+| `/api/loans/checklists/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One checklist; `items` always replaces the whole list |
+| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` and one of `entry=<uuid>` or `kit=<id>` |
+
+The switch is `lending_checklists` in `/api/loans/settings/<inventory uuid>/`.
+
+Required items also apply to loans created through the API. Send the answers along when you create a loan, or lend out a reservation or a kit:
+
+```json
+{
+  "entry": "e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+  "checklist": [{ "item": 12, "state": "done", "note": "" }]
+}
+```
+
+For a kit, every answer also needs the `entry` it is for. Without the required answers, the API returns `409` with the code `checklist_incomplete` and the open items. The ids of the items change whenever the checklist is saved; an old id returns `checklist_changed`.
