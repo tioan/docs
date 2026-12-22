@@ -140,7 +140,7 @@ If you need a portable, human-readable export of a single inventory:
 2. Navigate to **Inventory Settings**.
 3. Click **Export Inventory**.
 
-This generates a ZIP archive containing structured CSV files for your areas, shelves, boxes, categories, custom fields, and all articles.
+This generates a ZIP archive containing structured CSV files for your areas, shelves, boxes, categories, custom fields, and all articles, together with their photos. `photos.csv` lists the further photos of each article in their order.
 
 ---
 
@@ -177,7 +177,7 @@ To clean the stored files as well, run the `clean_photos` command. Without `--ap
 docker compose exec openinvento python manage.py clean_photos
 ```
 
-It replaces the originals for good, so make a backup before you run it with `--apply`:
+It also makes the small versions of photos that public pages load for lists. It replaces the originals for good, so make a backup before you run it with `--apply`:
 
 ```bash
 docker compose exec openinvento python manage.py clean_photos --apply
