@@ -39,6 +39,16 @@ The stock for sale is separate from the quantity of the article. For example, yo
 
 If nothing is left to sell because of the pieces you keep, the offer pauses. It continues once there are more pieces in stock.
 
+## Hold pieces for a buyer
+
+Someone wants two of your clamps and picks them up next week? Click **Hold pieces** on the article or on the **Sales** page and enter how many. The note is optional, for example for whom and until when. Every member of the inventory sees it.
+
+- Held pieces can't be sold to anyone else. In the [loan module](./modules#loan-module), they can't be lent out or reserved either, also not as part of a kit.
+- You can hold pieces that are lent out at the moment, but not pieces that a reservation needs. They can be sold once they are back.
+- **Sold** records the sale of the held pieces, or of some of them. **Release** makes them free again. The hold is then deleted together with its note. Undoing the sale doesn't bring it back.
+- Nothing is released automatically. If there are fewer pieces in stock than you hold, the offer says so.
+- An article can only be taken off sale when nothing is held.
+
 ## Record a sale
 
 Click **Record sale** on the article or on the **Sales** page in the sidebar. Enter the number of pieces and the price per piece that was paid. The asking price is filled in, and you can change it.
@@ -66,6 +76,9 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | --- | --- | --- |
 | `/api/sales/entries/<uuid>/` | `GET`, `PUT`, `DELETE` | The offer of an article, with its quantity, currency and last sale; offer it or replace the offer; take it off sale |
 | `/api/sales/entries/<uuid>/sell/` | `POST` | Record a sale: `{"quantity": 1, "price": "40.00"}` |
+| `/api/sales/entries/<uuid>/holds/` | `POST` | Hold pieces: `{"quantity": 2, "note": "For Robin"}` |
+| `/api/sales/holds/<id>/` | `DELETE` | Release held pieces |
+| `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
 | `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The currency: `{"currency": "EUR"}` |
 | `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale |
@@ -73,4 +86,4 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`) and `stock_number` (the pieces to keep, or the pieces for sale). Fields you leave out get their default.
 
-Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_not_enough_pieces` if fewer pieces are for sale, or `sales_pieces_lent_out` if some of them are lent out or reserved. For the last two, `params.available` holds the highest possible number: `pieces_for_sale` or `sellable_pieces` of the offer.
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For the last three, `params.available` holds the highest possible number. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`.
