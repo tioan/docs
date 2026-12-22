@@ -112,6 +112,40 @@ Whoever switches the page on becomes its **owner**. From then on, only the owner
 - **Pass on to** makes another member the owner. The page stays public.
 - If the owner leaves the inventory, the page becomes private, and any member can take it over. It stays private until the new owner switches it on.
 
+## Requests from buyers
+
+Visitors of the [public sales page](#public-sales-page) can ask to buy something. Switch on **Visitors can ask to buy something** below the public link. This needs a [currency](#currency).
+
+### What visitors do
+
+1. They click **I'm interested** on an article or kit and can add more, up to 20 per request.
+2. For each one they enter how many they want and, if they like, their own offer. Without a price, the offer is required.
+3. They enter their name and email address, and optionally a phone number or messenger and a message. With several things, they can say that they need everything together.
+4. They get a private link that shows the answer. It is shown only once. **Remember on this device** keeps it in their browser.
+
+Nothing is bought by sending a request. OpenInvento sends no emails, so visitors have to open their link to see the answer. While nothing is decided, they can withdraw the request there.
+
+### Answer a request
+
+New requests lead to a notification, without the contact details. You find them at the top of the **Sales** page.
+
+- **Accept** [holds](#hold-pieces-for-a-buyer) what you tick for the buyer, and declines the rest. If something isn't available any more, nothing is held, and the app tells you what is missing.
+- **Decline** declines everything. In both cases you can write a message that the visitor sees behind the link.
+- **Sold** records the sale, with the agreed price filled in. **Release** cancels it, and the visitor sees that.
+- **Reply by email** opens a prepared email in your mail program.
+- If something is sold out while others still ask for it, **Decline the requests for it** declines it in all open requests.
+
+In the offers, every member sees that pieces are held for a request, but not for whom. Undoing a sale puts the pieces back, but the request stays **Sold**.
+
+### Who sees the contact details
+
+Only the owner of the page sees and answers requests. With **All members can decide**, all members of the inventory do, but only for requests that are made afterwards, because the form tells visitors who sees their details. If you pass the page on, the new owner sees all requests.
+
+- A request without an answer expires after 60 days.
+- Finished requests are deleted after 7, 30 (default) or 90 days, counted from when everything in them is sold, declined, cancelled or expired. The form tells visitors the period, and a later change doesn't apply to existing requests. You can delete finished requests earlier.
+- Recorded sales stay. They don't name the buyer.
+- An address can send 10 requests per hour, and a page takes up to 100 open requests.
+
 ## Currency
 
 All prices of an inventory have the same currency. Change it at the bottom of the **Sales** page. Nothing is converted: the prices of the offers keep their numbers, and past sales keep their old currency.
@@ -132,7 +166,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
 | `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces or kits, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
-| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description` and `members_offer` |
+| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide` and `request_retention_days` |
 | `/api/sales/inventories/<uuid>/public/` | `PUT`, `DELETE` | Make the sales page public or private |
 | `/api/sales/inventories/<uuid>/public/new-link/` | `POST` | Replace the public link |
 | `/api/sales/inventories/<uuid>/transfer/` | `POST` | Pass the page on: `{"owner": "<uuid of a member>"}` |
@@ -142,7 +176,16 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
 | `/api/sales/public/<token>/` | `GET` | The public page, without sign-in |
 | `/api/sales/public/<token>/offers/<id>/image/` | `GET` | The photo of an article on it, without sign-in |
+| `/api/sales/inventories/<uuid>/requests/` | `GET` | The requests from buyers, with contact details |
+| `/api/sales/inventories/<uuid>/requests/decline-item/` | `POST` | Decline an article or kit in all open requests: `{"entry": "<uuid>"}` or `{"kit_id": 1}` |
+| `/api/sales/requests/<uuid>/accept/` | `POST` | Hold items: `{"items": [1], "answer": "..."}`; without `items`, all of them |
+| `/api/sales/requests/<uuid>/decline/` | `POST` | Decline a request: `{"answer": "..."}` |
+| `/api/sales/requests/<uuid>/` | `DELETE` | Delete a finished request |
+| `/api/sales/public/<token>/requests/` | `POST` | Ask to buy something, without sign-in |
+| `/api/sales/public-requests/<token>/` | `GET`, `DELETE` | What became of a request; withdraw it, without sign-in |
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`), `stock_number` (the pieces to keep, or the pieces for sale) and `only_in_kits`. A kit only has the first three. Fields you leave out get their default.
 
 Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
+
+Requests have their own codes: `sales_deciders_only`, `sales_requests_unavailable`, `sales_requests_full`, `sales_request_offer_gone`, `sales_amount_required`, `sales_request_all_or_nothing`, `sales_request_closed`, `sales_request_not_available` and `sales_request_not_finished`. If an error is about single items, `params.items` names them by their place in the call, some with the pieces that are left as `available`.
