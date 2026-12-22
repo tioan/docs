@@ -166,3 +166,21 @@ To restore data from a previous volume backup archive:
    ```bash
    docker compose start       # manual installation: docker start openinvento
    ```
+
+## Cleaning older photos
+
+Photos of entries are cleaned once, when they are added: OpenInvento removes metadata such as the place where a photo was taken, and scales the photo to at most 1600 pixels on the longest side. Photos from older versions may still contain metadata. Visitors of public pages never get it, because OpenInvento makes a clean copy for them on every request, but the stored files stay as they are.
+
+To clean the stored files as well, run the `clean_photos` command. Without `--apply`, it only counts the photos:
+
+```bash
+docker compose exec openinvento python manage.py clean_photos
+```
+
+It replaces the originals for good, so make a backup before you run it with `--apply`:
+
+```bash
+docker compose exec openinvento python manage.py clean_photos --apply
+```
+
+With a manual `docker run` installation, use `docker exec openinvento …` instead of `docker compose exec openinvento …`. Attachments aren't changed.
