@@ -19,6 +19,18 @@ The optional **loans** module records which articles and boxes are lent out and 
 OpenInvento doesn't compare a loan with other loans: you can record more pieces than there are. It also sends no reminder when a loan is due.
 :::
 
+### Several items at once
+
+:::info[Available after v1.8.0]
+Lending, reserving and returning several items at once is not part of v1.8.0 and earlier.
+:::
+
+To lend several items in one step, pick the next one under **Add another item or kit**. You can choose up to 20 items and [kits](#kits), each item with its own quantity. The due date and the notes apply to all of them. Every item becomes a loan of its own, so you can return them separately.
+
+If something isn't free, nothing is booked yet. OpenInvento names what is missing and asks whether to **Book the rest** or to cancel. Unlike for a single loan, other loans count here too.
+
+To return several items, tick them under **Your loans** and click **Return selected**. Tick only some of them if the rest is still out.
+
 ## Reservations
 
 :::info[Available after v1.8.0]
@@ -34,6 +46,8 @@ A reservation keeps an article or box free for later. It covers whole days, and 
 
 - **Lend out**, from the first day on. It turns the reservation into a loan that is due on the last day and keeps your notes.
 - **Cancel reservation**.
+
+You can reserve several items and kits for the same days in one step, like [lending several](#several-items-at-once). Tick several of your reservations to **Lend out selected** or **Cancel selected**. If one of them can't be lent out, none is.
 
 A reservation that nobody picks up ends by itself after its last day. If someone leaves the inventory, every member can lend out or cancel their reservations.
 
@@ -98,7 +112,7 @@ A kit is a list of articles and boxes that are lent out together, like a camera 
 - **Lend out** asks for an optional due date and notes. **Lend out all items** then lends everything or nothing: if one item isn't free, OpenInvento names it and records no loan. Unlike for a single loan, other loans count here too.
 - **Your loans** shows the kit as one entry with what is still missing. Return the items one by one with **Mark returned**, or all at once with **Return everything**.
 
-Changing or deleting a kit changes nothing about its items or about loans you already made. An item that is moved to another inventory drops out of the kit. A kit can't be reserved as a whole; reserve its items instead.
+Changing or deleting a kit changes nothing about its items or about loans you already made. An item that is moved to another inventory drops out of the kit. You can also pick a kit on the **Loans** page, together with other items, to lend or reserve it. A reserved kit is one entry in the list, and is lent out or cancelled as a whole.
 
 ## API
 
@@ -109,9 +123,14 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 | `/api/loans/` | `GET`, `POST` | List your loans; record one with `entry`, `quantity`, `due_at` (date and time) and `notes` |
 | `/api/loans/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One of your loans |
 | `/api/loans/<id>/return/` | `POST` | Mark it as returned |
+| `/api/loans/lend/` | `POST` | Lend out several at once: `items`, each with `entry` and `quantity`, and `kits` with their ids, at most 20 together; optionally `due_at` and `notes` |
+| `/api/loans/return/` | `POST` | Mark several as returned: `{"loans": [<id>, ...]}` |
 | `/api/loans/reservations/` | `GET`, `POST` | List the open reservations (`?inventory=<uuid>`); create one with `entry`, `quantity`, `starts_on`, `ends_on` and `notes` |
 | `/api/loans/reservations/<id>/lend/` | `POST` | Lend it out |
 | `/api/loans/reservations/<id>/cancel/` | `POST` | Cancel it |
+| `/api/loans/reservations/reserve/` | `POST` | Reserve several at once: `items`, `kits`, `starts_on`, `ends_on` and `notes` |
+| `/api/loans/reservations/lend/` | `POST` | Lend out several: `{"reservations": [<id>, ...]}` |
+| `/api/loans/reservations/cancel/` | `POST` | Cancel several: `{"reservations": [<id>, ...]}` |
 | `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The setting `show_names` |
 | `/api/loans/calendar/<inventory uuid>/` | `GET` | Loans and reservations from one day to another, at most 100 days: `?from=2026-12-01&to=2026-12-31` |
 | `/api/loans/kits/` | `GET`, `POST` | List the kits (`?inventory=<uuid>`); create one with `inventory`, `name` and `items`, each with `entry` and `quantity` |
@@ -121,4 +140,4 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 
 The link for calendar apps can only be created and revoked in a browser session, not with an API key.
 
-If something isn't free, the answer is `409` with a `code`: `entry_not_available` with the number of free pieces, `entry_reserved` with the first reserved day, or `kit_item_not_available` with the item of the kit.
+If something isn't free, the answer is `409` with a `code`: `entry_not_available` with the number of free pieces, `entry_reserved` with the first reserved day, `kit_item_not_available` with the item of the kit, or `entries_not_available` with a list of everything that is missing. The calls for several items change all of them or none.
