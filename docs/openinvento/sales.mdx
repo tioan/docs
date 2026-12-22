@@ -25,6 +25,7 @@ Open the article and switch on **For sale** in the **Sales** card. Fill in the f
 | **Currency** | Only asked for the first price in an inventory, see [Currency](#currency) |
 | **Pieces** | How much of the stock is for sale, only shown for more than one piece |
 | **Text for buyers** | For example the condition, or what comes with it |
+| **Selling** | Whether it is also sold on its own, only shown for an article in a kit, see [Sell a kit](#sell-a-kit) |
 
 Boxes, shelves and areas can't be offered.
 
@@ -48,6 +49,25 @@ Someone wants two of your clamps and picks them up next week? Click **Hold piece
 - **Sold** records the sale of the held pieces, or of some of them. **Release** makes them free again. The hold is then deleted together with its note. Undoing the sale doesn't bring it back.
 - Nothing is released automatically. If there are fewer pieces in stock than you hold, the offer says so.
 - An article can only be taken off sale when nothing is held.
+
+## Sell a kit
+
+A kit from the [loan module](./modules#loan-module) can be sold as a whole, at its own price. Choose it under **Kits for sale** on the **Sales** page and click **Offer kit**.
+
+- **How many kits are for sale** depends on the articles in them. An article that is for sale itself counts with the pieces that are for sale, so the ones you keep stay. Any other article counts with its whole stock. If there isn't enough of an article for one kit, the offer pauses and names it.
+- **Record sale** takes all articles of the kit out of the stock and records one sale. **Undo** puts all of them back, as far as they are still in the inventory.
+- **Hold kits** keeps whole kits for a buyer, like [single pieces](#hold-pieces-for-a-buyer). The buyer gets what was in the kit at that time, even if you change or delete the kit later.
+- A kit with a box in it can't be for sale, because it isn't clear what happens to the contents of the box.
+- When the last kit is sold, the offer ends. Adding stock later doesn't offer it again.
+
+An article in a kit names the kit in its **Sales** card. Under **Selling**, you choose:
+
+| **Selling** | Meaning |
+| --- | --- |
+| **Also on its own** (default) | Single pieces can be sold too. The dialog reminds you that the kit may no longer be complete. |
+| **Only as part of a kit** | Single pieces can't be sold or held. If no kit with the article is for sale, nobody can buy it. |
+
+While the loan module is disabled, no kits are for sale. Articles that are only sold as part of a kit then can't be sold either.
 
 ## Record a sale
 
@@ -74,16 +94,19 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 
 | Endpoint | Methods | Purpose |
 | --- | --- | --- |
-| `/api/sales/entries/<uuid>/` | `GET`, `PUT`, `DELETE` | The offer of an article, with its quantity, currency and last sale; offer it or replace the offer; take it off sale |
+| `/api/sales/entries/<uuid>/` | `GET`, `PUT`, `DELETE` | The offer of an article, with its quantity, currency, last sale and kits; offer it or replace the offer; take it off sale |
 | `/api/sales/entries/<uuid>/sell/` | `POST` | Record a sale: `{"quantity": 1, "price": "40.00"}` |
 | `/api/sales/entries/<uuid>/holds/` | `POST` | Hold pieces: `{"quantity": 2, "note": "For Robin"}` |
-| `/api/sales/holds/<id>/` | `DELETE` | Release held pieces |
-| `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces, with the same data as `sell/` |
+| `/api/sales/kits/<id>/` | `PUT`, `DELETE` | Offer a kit or replace its offer; take it off sale |
+| `/api/sales/kits/<id>/sell/`, `/api/sales/kits/<id>/holds/` | `POST` | The same for whole kits as for the pieces of an article |
+| `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
+| `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces or kits, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
 | `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The currency: `{"currency": "EUR"}` |
 | `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale |
+| `/api/sales/inventories/<uuid>/kits/` | `GET` | The kits of the inventory, with the offer of those that are for sale |
 | `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
 
-`PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`) and `stock_number` (the pieces to keep, or the pieces for sale). Fields you leave out get their default.
+`PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`), `stock_number` (the pieces to keep, or the pieces for sale) and `only_in_kits`. A kit only has the first three. Fields you leave out get their default.
 
-Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For the last three, `params.available` holds the highest possible number. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`.
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For the last three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`.
