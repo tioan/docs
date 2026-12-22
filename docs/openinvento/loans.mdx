@@ -51,6 +51,41 @@ A new loan is refused if it would take pieces that are reserved. The message nam
 
 All members see which items are reserved and when. Your notes stay with you. Other members see your name only if **Show who lends and reserves** is on. The setting applies to the inventory, is off at first, and every member can change it.
 
+## Calendar
+
+:::info[Available after v1.8.0]
+The calendar and its link for calendar apps are not part of v1.8.0 and earlier. Because of the link, enabling the loans module asks for confirmation: the module can make data available to people who are not signed in.
+:::
+
+**Calendar** on the **Loans** page shows the loans and reservations of all members by **Month** or **Week**. Click a day to see its details below.
+
+![The calendar with overdue, current and returned loans and with reservations](/img/loans/calendar.png)
+
+| Status | Shown on |
+| --- | --- |
+| **Reserved** | The reserved days. A reservation that nobody picked up disappears after its last day |
+| **Lent out** | From the day it was lent until its due date, or until today without a due date |
+| **Overdue** | Until today |
+| **Returned** | Until the day it came back |
+
+You can also click **Mark returned** here, for your own loans and for those of someone who left the inventory. For the loans of others the same rules apply as for their reservations: no notes, and no name unless **Show who lends and reserves** is on.
+
+### Subscribe in your calendar app
+
+Below the calendar, **Create link** gives you a link to an iCal feed of the inventory. Add it to your calendar app as a subscribed calendar. The app decides how often it looks for changes; the feed suggests every hour.
+
+:::warning[The link is secret]
+Anyone who has the link sees the loans and reservations of the inventory without signing in. The feed contains the names, quantities, days and status of the items, but no names of members and no notes.
+:::
+
+- The link is shown only once, so copy it right away. OpenInvento can't show it again.
+- **Revoke link** ends it at once.
+- **Create a new link** replaces it. The old one stops working, so change it in your calendar app too.
+- Every member has a link of their own for each inventory. It stops working when the member leaves the inventory, but works again if they come back. Revoke it first if you don't want that.
+- Returned loans stay in the feed for 90 days.
+
+The calendar app, or the service behind it, must be able to reach OpenInvento. If a proxy in front of OpenInvento asks for a login, it has to let `/api/loans/ical/` through.
+
 ## API
 
 The module serves loans below `/api/loans/`, for browser sessions and [API keys](./externalAPI). An API key sees the same as its user.
@@ -64,5 +99,8 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 | `/api/loans/reservations/<id>/lend/` | `POST` | Lend it out |
 | `/api/loans/reservations/<id>/cancel/` | `POST` | Cancel it |
 | `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The setting `show_names` |
+| `/api/loans/calendar/<inventory uuid>/` | `GET` | Loans and reservations from one day to another, at most 100 days: `?from=2026-12-01&to=2026-12-31` |
+
+The link for calendar apps can only be created and revoked in a browser session, not with an API key.
 
 If something isn't free, the answer is `409` with a `code`: `entry_not_available` with the number of free pieces, or `entry_reserved` with the first reserved day.
