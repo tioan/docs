@@ -46,7 +46,7 @@ Click **Record sale** on the article or on the **Sales** page in the sidebar. En
 - The sold pieces are taken out of the quantity of the article. You can't sell more pieces than are for sale.
 - When the last piece is sold, the offer ends. The article stays with quantity 0, and its card shows when it was sold and for how much. Adding stock later doesn't offer it again; switch on **For sale** for that.
 - If the article has a minimum quantity, a sale can lead to a low stock notification.
-- The module doesn't know about [loans](./modules#loan-module) yet. Check yourself that the pieces aren't lent out.
+- Pieces that are lent out or reserved in the [loan module](./modules#loan-module) can't be sold until they are back or the reservation is cancelled. The offer says how many can be sold now. The pieces you keep can be the ones that are lent out. While the loan module is disabled, loans don't count.
 
 The **Sales** page lists everything that is for sale in the selected inventory, and everything that was sold. A sale doesn't name the buyer. It stays in the list when the article is deleted.
 
@@ -73,4 +73,4 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`) and `stock_number` (the pieces to keep, or the pieces for sale). Fields you leave out get their default.
 
-Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, or `sales_not_enough_pieces` with the free pieces in `params.available`.
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_not_enough_pieces` if fewer pieces are for sale, or `sales_pieces_lent_out` if some of them are lent out or reserved. The last two name the pieces you can sell in `params.available`. `sellable_pieces` of an offer holds the same number.
