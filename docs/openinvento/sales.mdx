@@ -134,6 +134,25 @@ The owner of a public collection can switch on **Show what is for sale** in its 
 
 Articles that are only sold as part of a kit have no price there.
 
+### Count views
+
+The owner of the page can switch on **Count views**. It is off at first. All members then see on the **Sales** page how often the page and the photos of each offer were opened in the last 30 and 365 days, and they can sort the articles by views.
+
+- A **view** is each time the page is opened, or the photos of an article or kit are opened in full size. Search, filters and scrolling don't count. Offers without photos can't be opened, so they have no views.
+- A **visitor** counts once a day for the page and for each offer, however often they come back that day. Someone who comes on several days counts once on each of them, so the sum of several days isn't the number of different people.
+- Members of the inventory who are signed in in the same browser don't count.
+- The numbers are estimates: a phone and a laptop are two visitors, two equal browsers behind the same address are one, and some bots count too.
+
+Numbers are deleted after 365 days, or when you take the article off sale. **Delete numbers** removes all of them at once. Switching the counting off keeps the numbers so far.
+
+:::info[What the server knows about visitors]
+The database only has the totals per day. To count a visitor once a day, the server makes a key from their address (for IPv6, the /64 network), the name their browser sends and a secret that changes every day. Secret and keys are in the cache directory, which isn't part of the instance backup, and are deleted shortly after midnight, server time. Nothing is stored on the visitor's device, and nothing is sent to anyone else.
+
+The page tells visitors about this. Until it is deleted, the key can count as personal data, so mention it in your privacy notice if you need one. The access log of the server is separate: it can contain addresses whether you count views or not.
+:::
+
+If there is always only one visitor, OpenInvento sees the address of your reverse proxy instead of theirs. Set `TRUSTED_PROXY_IPS` as described in [Rate Limits](../security/ratelimits).
+
 ### Who can offer and sell
 
 Whoever switches the page on becomes its **owner**. From then on, only the owner offers articles, holds pieces, records sales and changes the currency. The other members still see everything on the **Sales** page.
@@ -196,7 +215,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
 | `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces or kits, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
-| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide` and `request_retention_days` |
+| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide`, `request_retention_days` and `count_views` |
 | `/api/sales/inventories/<uuid>/public/` | `PUT`, `DELETE` | Make the sales page public or private |
 | `/api/sales/inventories/<uuid>/public/new-link/` | `POST` | Replace the public link |
 | `/api/sales/inventories/<uuid>/transfer/` | `POST` | Pass the page on: `{"owner": "<uuid of a member>"}` |
@@ -204,6 +223,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale |
 | `/api/sales/inventories/<uuid>/kits/` | `GET` | The kits of the inventory, with the offer of those that are for sale |
 | `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
+| `/api/sales/inventories/<uuid>/views/` | `GET`, `DELETE` | How often the public page, its articles and kits were looked at; delete the numbers |
 | `/api/sales/public/<token>/` | `GET` | The public page, without sign-in |
 | `/api/sales/public/<token>/offers/<id>/image/` | `GET` | The image of an article on it, without sign-in |
 | `/api/sales/public/<token>/offers/<id>/photos/<uuid>/` | `GET` | One of its further photos that buyers may see, without sign-in |
@@ -212,6 +232,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/requests/<uuid>/accept/` | `POST` | Hold items: `{"items": [1], "answer": "..."}`; without `items`, all of them |
 | `/api/sales/requests/<uuid>/decline/` | `POST` | Decline a request: `{"answer": "..."}` |
 | `/api/sales/requests/<uuid>/` | `DELETE` | Delete a finished request |
+| `/api/sales/public/<token>/views/` | `POST` | Count a view of the page, or with `{"offer": "<id>"}` of an article or kit, without sign-in |
 | `/api/sales/public/<token>/requests/` | `POST` | Ask to buy something, without sign-in |
 | `/api/sales/public-requests/<token>/` | `GET`, `DELETE` | What became of a request; withdraw it, without sign-in |
 
