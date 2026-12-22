@@ -34,6 +34,54 @@ In both modes only the owner can change this setting, pass the collection on to 
 
 If the owner leaves the inventory or their account is deleted, the collection has no owner any more. A shared collection keeps working; any member can click **Take over** to become its owner, for example to delete it.
 
+## Public view
+
+:::info[Available after v1.8.0]
+The public view is not part of v1.8.0 and earlier. Because of it, enabling the collections module asks for confirmation: the module can make data available to people who are not signed in.
+:::
+
+The owner can share a collection through a link that works without an account, for example to show what a library of things or a hack/makespace has to lend. Every collection is private until its owner shares it.
+
+### Share a collection
+
+1. Open the collection and switch on **Share through a public link** under **Public view**.
+2. Confirm with **Make public**.
+3. Copy the link and pass it on. **Open the public view** shows the page as visitors see it.
+
+Anyone who has the link can open the page, and nobody needs to sign in. Search engines are asked not to list it. The link uses the address at which you opened OpenInvento, so visitors must be able to reach that address.
+
+Public collections are marked **Public** in the list of collections and on the **Collections** card of articles and boxes. All members of the inventory see the link; only the owner can change anything about the public view.
+
+### What visitors see
+
+| Visitors see | Visitors never see |
+| --- | --- |
+| Name, description and cover image of the collection | The owner, the members and the name of the inventory |
+| Name and photo of each entry that isn't hidden | Location, description, quantity, identifiers, tags, fields and attachments of an entry |
+
+Photos are scaled down to 1600 pixels and lose their metadata before visitors get them, because a photo can contain the place where it was taken.
+
+:::warning[Shared collections]
+If **Who can edit** is **All members of the inventory**, any member who adds an entry makes its name and photo public. OpenInvento warns about this when you make such a collection public, and when you open a public collection for editing by all members.
+:::
+
+### Hide single entries
+
+Click the eye next to an entry to leave it out of the public view. Members still see it, marked **Hidden from the public view**. Only the owner can hide entries and show them again.
+
+An entry that is removed from the collection and added again is no longer hidden.
+
+### Create a new link or stop sharing
+
+- **Create a new link** replaces the link. The old one stops working at once.
+- Switching **Share through a public link** off closes the page and its images at once. Switching it on again brings back the same link. To keep out people who know it, create a new link as well.
+
+### When the owner changes
+
+- **Pass on to** keeps the collection public with the same link. From then on only the new owner can change that.
+- If the owner leaves the inventory or their account is deleted, the link stops working. The collection is private for as long as it has no owner. If the owner joins the inventory again before someone takes the collection over, it is public again.
+- Whoever clicks **Take over** gets the collection as private. If it had a public link before, OpenInvento asks whether to keep it: with **Keep the old link** the same link works once the new owner makes the collection public again, with **Create a new link** it never works again.
+
 ## API
 
 The module serves collections below `/api/collections/`, for browser sessions and [API keys](./externalAPI):
@@ -43,11 +91,13 @@ The module serves collections below `/api/collections/`, for browser sessions an
 | `/api/collections/` | `GET`, `POST` | List collections (`?inventory=<uuid>`, or `?entry=<uuid>` for the collections of the entry's inventory, each with `has_entry`); create one with `inventory` and `name` |
 | `/api/collections/<uuid>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One collection with its entries and where they are |
 | `/api/collections/<uuid>/entries/` | `POST` | Add entries: `{"entries": ["<entry uuid>", ...]}` |
-| `/api/collections/<uuid>/entries/<entry uuid>/` | `DELETE` | Remove an entry |
+| `/api/collections/<uuid>/entries/<entry uuid>/` | `DELETE`, `PATCH` | Remove an entry; hide it from the public view with `{"hidden": true}` |
 | `/api/collections/<uuid>/transfer/` | `POST` | Pass it on: `{"owner": "<user uuid>"}` |
-| `/api/collections/<uuid>/take-over/` | `POST` | Take over a collection without an owner |
+| `/api/collections/<uuid>/take-over/` | `POST` | Take over a collection without an owner; `{"keep_link": true}` keeps its old public link |
+| `/api/collections/<uuid>/public/` | `PUT`, `DELETE` | Make the collection public or private |
+| `/api/collections/<uuid>/public/new-link/` | `POST` | Replace the public link |
 | `/api/collections/<uuid>/cover/` | `GET`, `PUT`, `DELETE` | The cover image (multipart field `cover`) |
 
-Errors carry a `code`, for example `collection_owner_only` or `collection_read_only`.
+Collections contain `is_public` and, while they are public, the secret part of the link as `public_token`. The page is `/public/collections/<public_token>`. Its data comes from `GET /api/collections/public/<public_token>/`, which needs no API key. A link that doesn't work answers `404`, whatever the reason.
 
-A public view of collections, for lending or selling things, will follow in a later version.
+Errors carry a `code`, for example `collection_owner_only` or `collection_read_only`.
