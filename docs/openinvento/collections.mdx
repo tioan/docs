@@ -65,6 +65,17 @@ Photos are scaled down to 1600 pixels and lose their metadata before visitors ge
 If **Who can edit** is **All members of the inventory**, any member who adds an entry makes its name and photo public. OpenInvento warns about this when you make such a collection public, and when you open a public collection for editing by all members.
 :::
 
+### Available or lent out
+
+If the [loans module](./modules#manage-modules) is enabled, each entry on the public page also says **Available** or **Lent out**:
+
+- An article is **Lent out** only when all its pieces are. With one of ten pieces lent out, it is still **Available**.
+- A box counts as one piece.
+
+Visitors never see who has an entry, how many pieces are left, or when it is due back.
+
+![The public page of a collection with available and lent out entries](/img/collections/public-view.png)
+
 ### Hide single entries
 
 Click the eye next to an entry to leave it out of the public view. Members still see it, marked **Hidden from the public view**. Only the owner can hide entries and show them again.
@@ -98,6 +109,6 @@ The module serves collections below `/api/collections/`, for browser sessions an
 | `/api/collections/<uuid>/public/new-link/` | `POST` | Replace the public link |
 | `/api/collections/<uuid>/cover/` | `GET`, `PUT`, `DELETE` | The cover image (multipart field `cover`) |
 
-Collections contain `is_public` and, while they are public, the secret part of the link as `public_token`. The page is `/public/collections/<public_token>`. Its data comes from `GET /api/collections/public/<public_token>/`, which needs no API key. A link that doesn't work answers `404`, whatever the reason.
+Collections contain `is_public` and, while they are public, the secret part of the link as `public_token`. The page is `/public/collections/<public_token>`. Its data comes from `GET /api/collections/public/<public_token>/`, which needs no API key. Each entry there has `availability`: `available`, `lent_out`, or `null` while the loans module is disabled. A link that doesn't work answers `404`, whatever the reason.
 
 Errors carry a `code`, for example `collection_owner_only` or `collection_read_only`.
