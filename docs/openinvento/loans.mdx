@@ -19,6 +19,38 @@ The optional **loans** module records which articles and boxes are lent out and 
 OpenInvento doesn't compare a loan with other loans: you can record more pieces than there are. It also sends no reminder when a loan is due.
 :::
 
+## Reservations
+
+:::info[Available after v1.8.0]
+Reservations are not part of v1.8.0 and earlier.
+:::
+
+A reservation keeps an article or box free for later. It covers whole days, and both the first and the last day count.
+
+1. Switch from **Lend now** to **Reserve** and pick the article or box, and the quantity for an article.
+2. Choose the **First day** and the **Last day**, and click **Reserve**.
+
+**Reservations** lists what is reserved in the selected inventory, for all its members. On your own reservations you find:
+
+- **Lend out**, from the first day on. It turns the reservation into a loan that is due on the last day and keeps your notes.
+- **Cancel reservation**.
+
+A reservation that nobody picks up ends by itself after its last day. If someone leaves the inventory, every member can lend out or cancel their reservations.
+
+### What counts as free
+
+An article has as many pieces as its quantity says, a box is one piece. OpenInvento refuses a reservation if not enough pieces are free on every one of its days. Taken are:
+
+- the pieces of other reservations on their days,
+- the pieces of a loan until its due date. Without a due date they count as taken for good, so set one if others want to reserve the item.
+- the pieces of an overdue loan until today. They can be reserved from tomorrow on, although nobody knows yet whether they will be back. If they aren't, **Lend out** is refused.
+
+A new loan is refused if it would take pieces that are reserved. The message names the first reserved day, so you can choose an earlier due date or a smaller quantity.
+
+### Who sees what
+
+All members see which items are reserved and when. Your notes stay with you. Other members see your name only if **Show who lends and reserves** is on. The setting applies to the inventory, is off at first, and every member can change it.
+
 ## API
 
 The module serves loans below `/api/loans/`, for browser sessions and [API keys](./externalAPI). An API key sees the same as its user.
@@ -28,3 +60,9 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 | `/api/loans/` | `GET`, `POST` | List your loans; record one with `entry`, `quantity`, `due_at` (date and time) and `notes` |
 | `/api/loans/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One of your loans |
 | `/api/loans/<id>/return/` | `POST` | Mark it as returned |
+| `/api/loans/reservations/` | `GET`, `POST` | List the open reservations (`?inventory=<uuid>`); create one with `entry`, `quantity`, `starts_on`, `ends_on` and `notes` |
+| `/api/loans/reservations/<id>/lend/` | `POST` | Lend it out |
+| `/api/loans/reservations/<id>/cancel/` | `POST` | Cancel it |
+| `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The setting `show_names` |
+
+If something isn't free, the answer is `409` with a `code`: `entry_not_available` with the number of free pieces, or `entry_reserved` with the first reserved day.
