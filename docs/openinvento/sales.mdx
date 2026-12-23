@@ -151,6 +151,8 @@ Everyone with the link sees the names you release, and which offers have them. I
 - A filter without any data isn't shown.
 - The search also finds the names you released.
 
+Members have the same filters above the articles on the **Sales** page. They see all manufacturers, categories and tags there, whether you released them or not.
+
 The filters are part of the address, so visitors can share a filtered page:
 
 ```text
@@ -251,7 +253,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/inventories/<uuid>/public/new-link/` | `POST` | Replace the public link |
 | `/api/sales/inventories/<uuid>/transfer/` | `POST` | Pass the page on: `{"owner": "<uuid of a member>"}` |
 | `/api/sales/inventories/<uuid>/take-over/` | `POST` | Take over a page without an owner: `{"keep_link": true}` keeps the old link |
-| `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale |
+| `/api/sales/inventories/<uuid>/offers/` | `GET` | What is for sale, with `manufacturer`, `category` and `tags` of each article |
 | `/api/sales/inventories/<uuid>/kits/` | `GET` | The kits of the inventory, with the offer of those that are for sale |
 | `/api/sales/inventories/<uuid>/sales/` | `GET` | What was sold, the latest first |
 | `/api/sales/inventories/<uuid>/views/` | `GET`, `DELETE` | How often the public page, its articles and kits were looked at; delete the numbers |
