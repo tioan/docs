@@ -57,13 +57,40 @@ Public collections are marked **Public** in the list of collections and on the *
 | Visitors see | Visitors never see |
 | --- | --- |
 | Name, description and cover image of the collection | The owner, the members and the name of the inventory |
-| Name and photo of each entry that isn't hidden | Location, description, quantity, identifiers, tags, fields and attachments of an entry |
+| Name and photo of each entry that isn't hidden | Location, description, quantity, identifiers and attachments of an entry |
+| The further photos that members show on public pages, see [Photos](#photos) | The other photos |
+| The manufacturer, categories and tags that you release, see [Filters](#filters) | All other categories and tags, and other fields |
 
 Photos are scaled down to 1600 pixels and lose their metadata before visitors get them, because a photo can contain the place where it was taken.
 
 :::warning[Shared collections]
 If **Who can edit** is **All members of the inventory**, any member who adds an entry makes its name and photo public. OpenInvento warns about this when you make such a collection public, and when you open a public collection for editing by all members.
 :::
+
+### Photos
+
+A click on a photo shows all photos of the article as tiles, and a click on a tile opens that photo in full size. An entry with only one photo opens in full size at once. A kit shows the photos of its articles that are on the page.
+
+The [further photos](./concepts) of an article can also show a receipt or a serial number, so visitors don't see them at first. Once the article is in a public collection, its **Collections** card has the choice **Further photos on public pages**. Tap a photo to show or hide it, or use **Show all** and **Hide all**. The choice belongs to the photo, so it applies to every public page of the article.
+
+### Search and long lists
+
+From 12 entries up, there is a search. It looks in the names, the contents of kits and the names you released for the filters. Long lists load more as you scroll.
+
+### Filters
+
+Visitors can filter the page by manufacturer, product type and tags once the owner releases them. Under **Filters for visitors** in **Public view**, choose:
+
+- **Manufacturer**: the manufacturers of all entries on the page.
+- **Product types (categories)** and **Tags**: each one on its own. The lists have what the entries on the page use. To choose a range, click the first name and then the last one while holding Shift.
+
+Click **Save filters** at the end. The choice only applies to this collection.
+
+:::warning[The names become public]
+Everyone with the link sees the names you release, and which entries have them. If you rename a category or tag later, the new name is public. New categories and tags stay private until you release them. An entry in a category that isn't released counts as **Not specified**.
+:::
+
+Visitors can choose several manufacturers and product types. An entry has to match one of the manufacturers, one of the product types and all chosen tags. A kit is found if one of its articles on the page matches all filters. The filters are part of the address, so visitors can share a filtered page.
 
 ### Available or lent out
 
@@ -91,7 +118,7 @@ An entry that is removed from the collection and added again is no longer hidden
 
 - **Pass on to** keeps the collection public with the same link. From then on only the new owner can change that.
 - If the owner leaves the inventory or their account is deleted, the link stops working. The collection is private for as long as it has no owner. If the owner joins the inventory again before someone takes the collection over, it is public again.
-- Whoever clicks **Take over** gets the collection as private. If it had a public link before, OpenInvento asks whether to keep it: with **Keep the old link** the same link works once the new owner makes the collection public again, with **Create a new link** it never works again.
+- Whoever clicks **Take over** gets the collection as private. If it had a public link before, OpenInvento asks whether to keep it: with **Keep the old link** the same link works once the new owner makes the collection public again, with **Create a new link** it never works again. The filters for visitors have to be released again.
 
 ## API
 
@@ -107,8 +134,9 @@ The module serves collections below `/api/collections/`, for browser sessions an
 | `/api/collections/<uuid>/take-over/` | `POST` | Take over a collection without an owner; `{"keep_link": true}` keeps its old public link |
 | `/api/collections/<uuid>/public/` | `PUT`, `DELETE` | Make the collection public or private |
 | `/api/collections/<uuid>/public/new-link/` | `POST` | Replace the public link |
+| `/api/collections/<uuid>/public/filters/` | `PATCH` | Release filters: `show_manufacturer`, `public_categories` and `public_tags` (lists of uuids); owner only |
 | `/api/collections/<uuid>/cover/` | `GET`, `PUT`, `DELETE` | The cover image (multipart field `cover`) |
 
-Collections contain `is_public` and, while they are public, the secret part of the link as `public_token`. The page is `/public/collections/<public_token>`. Its data comes from `GET /api/collections/public/<public_token>/`, which needs no API key. Each entry there has `availability`: `available`, `lent_out`, or `null` while the loans module is disabled. A link that doesn't work answers `404`, whatever the reason.
+Collections contain `is_public` and, while they are public, the secret part of the link as `public_token`. The page is `/public/collections/<public_token>`. Its data comes from `GET /api/collections/public/<public_token>/`, which needs no API key. Each entry there has `availability`: `available`, `lent_out`, or `null` while the loans module is disabled. `photos` lists the addresses of its visible photos, the image of the entry first; add `?small=1` for the small version. `manufacturer`, `category` and `tags` hold the names that the owner released, otherwise `null` or an empty list. A link that doesn't work answers `404`, whatever the reason.
 
 Errors carry a `code`, for example `collection_owner_only` or `collection_read_only`.
