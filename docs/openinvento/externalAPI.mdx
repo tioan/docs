@@ -179,11 +179,43 @@ The web interface shows barcodes on articles; the API accepts them on any entry 
 
 #### Article Images and Attachments
 
-The article `image` field accepts JPG, JPEG, and PNG images. Article attachments support JPG, JPEG, PNG, PDF, DOC, DOCX, ODT, TXT, RTF, XLS, XLSX, CSV, PPT, PPTX, and ZIP files. The maximum file size is configured by `MAX_FILE_SIZE`.
+The `image` field of an entry accepts JPG, JPEG, and PNG images. Attachments support JPG, JPEG, PNG, PDF, DOC, DOCX, ODT, TXT, RTF, XLS, XLSX, CSV, PPT, PPTX, and ZIP files. The maximum file size is configured by `MAX_FILE_SIZE`.
 
-#### Further Photos of an Article
+Areas, shelves, boxes and articles can all have attachments:
 
-The `image` of an article is its first photo. It can have any number of further ones:
+```http
+GET /api/article-attachments/?entry={entry_uuid}
+POST /api/article-attachments/?entry={entry_uuid}
+PATCH /api/article-attachments/?id={attachment_id}
+DELETE /api/article-attachments/?id={attachment_id}
+```
+
+- **`POST`** takes either a file, sent as the form field `file`, or a `link` that starts with `http://` or `https://`. A link needs a `name`.
+- **`name`** is optional for files. Without it, a document gets the name of its file and an image gets none. Send an empty `name` to store a document without one. The stored file always has a random name.
+- **`kind`** is `manual`, `receipt`, `warranty`, `photo` or `other`. Without it, images get `photo` and everything else `other`.
+- **`PATCH`** changes `name` and `kind`.
+
+Example response:
+```json
+{
+  "id": 12,
+  "name": "Warranty card",
+  "original_name": "Warranty card",
+  "kind": "warranty",
+  "link": "",
+  "url": "/media/attachments/5b0c2f7e-1d3a-4e6b-9f8c-7a6d5e4c3b2a.pdf",
+  "size": 48213,
+  "extension": "pdf",
+  "is_image": false,
+  "created_at": "2026-12-23T12:00:00Z"
+}
+```
+
+For a link, `url` is the same as `link`, and `size` is `null`. `original_name` is the former name of `name` and is kept for existing clients.
+
+#### Further Photos of an Entry
+
+The `image` of an entry is its main photo. It can have any number of further ones:
 
 ```http
 GET /api/entries/{entry_uuid}/photos/
@@ -191,11 +223,13 @@ POST /api/entries/{entry_uuid}/photos/
 PATCH /api/entries/{entry_uuid}/photos/
 PATCH /api/entries/{entry_uuid}/photos/{photo_uuid}/
 DELETE /api/entries/{entry_uuid}/photos/{photo_uuid}/
+POST /api/entries/{entry_uuid}/photos/{photo_uuid}/main/
 ```
 
-- **`POST`** adds one JPG, JPEG or PNG at the end, sent as the form field `image`. It is stored like the `image` of the article, together with a small version of at most 480 pixels.
+- **`POST`** adds one JPG, JPEG or PNG at the end, sent as the form field `image`. It is stored like the `image` of the entry, together with a small version of at most 480 pixels.
 - **`PATCH` on the list** sorts the photos or changes all of them: `{"order": ["<photo_uuid>", "..."]}` names every photo once, `{"is_public": true}` makes all of them public.
 - **`PATCH` on a photo** takes only `is_public`. To replace a photo, delete it and add the new one.
+- **`POST` to `main/`** makes the photo the `image` of the entry. The former `image` takes its place in the list, with `is_public` set to `false`. The response has the new `image` and the list of `photos`.
 
 `is_public` says whether pages that open without signing in may show the photo. It is `false` for new photos.
 

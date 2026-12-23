@@ -32,6 +32,8 @@ The top-level container for all your items, locations, and settings.
 
 Areas, shelves, boxes, and articles share the same underlying inventory-entry model. The entry type determines which fields and relationships apply. Entries belong to one inventory, and their parent links define where they appear in the hierarchy.
 
+Every entry can have photos, attachments and custom fields. See [Photos, Attachments and Fields](#photos-attachments-and-fields).
+
 ### 2. Areas
 Areas represent distinct physical spaces, rooms, or zones (e.g., *Garage*, *Pantry*, *Electronics Lab*, *Office*).
 - Every Shelf and Box is placed under an Area, directly or through a permitted parent relationship.
@@ -41,6 +43,7 @@ Areas represent distinct physical spaces, rooms, or zones (e.g., *Garage*, *Pant
 Shelves represent physical shelving units, bookcases, or wall racks inside an Area.
 - Each Shelf belongs to a specific Area.
 - Shelves can hold Articles directly, or contain Boxes.
+- Each Shelf has a page of its own with its content. Open it from its Area or by scanning its code.
 
 ### 4. Boxes (Boxes & Bins)
 Boxes represent movable containers such as plastic storage tubs, toolbox drawers, bins, or crates.
@@ -58,10 +61,34 @@ Articles are the physical items you want to keep track of.
   - **Name & Description**: Detailed notes up to 750 characters.
   - **Quantity & Stock Tracking**: Toggle stock tracking to monitor quantities and receive low-stock alerts.
   - **Photo**: Upload an image (`.jpg`, `.jpeg`, `.png`) for visual identification. It is stored without metadata such as the place where it was taken, without its original file name and with at most 1600 pixels on the longest side.
-  - **Further photos**: Below the details of an article, you can add any number of photos, sort and remove them. They are stored the same way. A click opens them in full size; move between them with the buttons, the arrow keys or by swiping.
-  - **Attachments**: Attach manuals, receipts, or spec sheets (`.pdf`, `.docx`, `.xlsx`, `.csv`, `.zip`).
   - **System Identifier**: A unique random alphanumeric code automatically assigned for Barcode/QR scanning.
   - **Label Code**: A fixed 8-character code for printed labels, created the first time the entry is printed with a label code. Unlike the identifier, it never changes and stays the same when the entry moves to another inventory. See [Label Codes](./barcodes-and-labels#label-codes).
+
+---
+
+## Photos, Attachments and Fields
+
+Areas, shelves, boxes and articles have these sections on their pages. Changes to photos and attachments are saved at once.
+
+### Photos
+
+- You can add any number of photos, sort and remove them. They are stored like the photo of an article: without metadata and without their original file name.
+- One photo is the **main photo**. Cards show it, and it can appear on public pages. For an article, it is the image in the form. For an area, shelf or box, it is the first photo you add.
+- The star below another photo makes it the main one. OpenInvento asks first if visitors can't see that photo yet. The former main photo stays as a further photo that isn't public.
+- A click opens a photo in full size; move between photos with the buttons, the arrow keys or by swiping.
+
+### Attachments
+
+- Attach files such as manuals, receipts or spec sheets (`.pdf`, `.docx`, `.xlsx`, `.csv`, `.zip`, images and more), or add a **link**, for example to a video of the manufacturer. OpenInvento never opens the links itself.
+- Each attachment has a **kind**: manual, receipt, warranty, photo or other. The list is grouped by kind.
+- Before the upload, you can change the **name** of a file or leave it empty. The list then shows the file type and the date. Images get no name by themselves, because the names of image files can be personal. You can change name and kind later.
+- Files are stored under a random name. A download gets the name from the list.
+
+You can also drop files on both sections or paste them on the page. Pasted pictures go to the photos, unless you paste them into the attachments. Other files go to the attachments.
+
+### Fields
+
+Areas, shelves and boxes have no category, so only global fields are available for them. Add the ones you need one by one.
 
 ---
 

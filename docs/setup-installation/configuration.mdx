@@ -112,8 +112,8 @@ By default inside the container, data is stored at `/data`.
 
 This directory holds:
 - The SQLite database file (`db.sqlite3`)
-- User-uploaded photos (`articles/`) and further photos of articles (`photos/`)
-- Attached documents and datasheets (`article-attachments/`)
+- User-uploaded photos (`articles/`) and further photos (`photos/`)
+- Attached files (`attachments/`, and `article-attachments/` for those from older versions)
 
 Always map a persistent Docker volume or host directory to this location:
 ```yaml
