@@ -83,7 +83,7 @@ GET /api/inventories/
 ```http
 GET /api/inventories/{inventory_uuid}/export/
 ```
-Returns a `ZIP` file containing CSV data for inventory entries. Separate area, shelf, box, and article exports are no longer provided.
+Returns a `ZIP` file containing CSV data for inventory entries. The pieces of articles are in `pieces.csv`. Separate area, shelf, box, and article exports are no longer provided.
 
 :::note
 This endpoint accepts API keys from v1.5.0. In v1.4.1 and earlier, it needs a logged-in session.
@@ -176,6 +176,74 @@ Entry responses include `barcodes`, a list of `{"kind": ..., "value": ...}`. To 
 - A value may only appear once per entry, but several entries can share it.
 
 The web interface shows barcodes on articles; the API accepts them on any entry type. See [Product Barcodes](./barcodes-and-labels#product-barcodes).
+
+#### Pieces with a Serial Number
+
+An article can have pieces, each with its own serial number. See [Serial Numbers](./barcodes-and-labels#serial-numbers). Entry responses don't contain them.
+
+| Request | |
+| :--- | :--- |
+| `GET /api/entries/{entry_uuid}/pieces/` | All pieces of an article, also those that are gone |
+| `POST /api/entries/{entry_uuid}/pieces/` | Add up to 200 pieces |
+| `PATCH /api/pieces/{piece_uuid}/` | Change `serial_number` or `note` |
+| `DELETE /api/pieces/{piece_uuid}/` | Delete a piece for good, the stock doesn't change |
+| `POST /api/pieces/{piece_uuid}/gone/` | The piece is no longer in stock, the quantity goes down by one |
+| `POST /api/pieces/{piece_uuid}/back/` | The piece is back in stock, the quantity goes up by one |
+
+Example for adding pieces:
+```json
+{
+  "pieces": [
+    {"serial_number": "RP5-8G-2026-X89"},
+    {"note": "No readable number, blue case"}
+  ],
+  "raise_stock": true,
+  "take_field": true
+}
+```
+
+- A piece needs a `serial_number` (up to 100 characters) or a `note` (up to 200). A serial number may only appear once per article, ignoring case.
+- `raise_stock`: raises the quantity if there would be more pieces than the article has in stock. Without it, such a request answers `400`.
+- `take_field`: the value of the `serial_number` category field becomes a piece too and is removed from the field. An article with such a value needs this for its first pieces, otherwise the request answers `400`. While an article has pieces, the field can't get a new value.
+- `gone` and `back` take an optional `{"change_stock": false}`, which leaves the quantity as it is.
+
+Every answer except the one to `DELETE` is the state of the article:
+
+```json
+{
+  "quantity": 3,
+  "field_serial_number": null,
+  "pieces": [
+    {
+      "uuid": "2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+      "entry": "e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+      "serial_number": "RP5-8G-2026-X89",
+      "note": "",
+      "gone_at": null,
+      "created_at": "2026-10-18T12:00:00Z",
+      "other_entries": []
+    }
+  ]
+}
+```
+
+- `gone_at`: since when the piece is no longer in stock, `null` while it is there.
+- `field_serial_number`: the value of the `serial_number` category field, `null` once the first pieces have taken it over.
+- `other_entries`: other articles of the inventory with the same serial number.
+
+To lower the quantity and say which pieces are gone in one step, send their UUIDs when updating the entry:
+
+```http
+PATCH /api/entries/{entry_uuid}/
+```
+```json
+{
+  "quantity": 2,
+  "gone_pieces": ["2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e"]
+}
+```
+
+Changing `quantity` alone still works and leaves the pieces as they are.
 
 #### Article Images and Attachments
 
@@ -340,17 +408,20 @@ GET /api/search/?inventory={inventory_uuid}&q=Raspberry
     "uuid": "e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
     "name": "Raspberry Pi 5 (8GB)",
     "quantity": 2,
-    "identifier": "R8k2M1p0"
+    "identifier": "R8k2M1p0",
+    "serial_numbers": []
   }
 ]
 ```
+
+The search also finds serial numbers, those of [pieces](#pieces-with-a-serial-number) and those in the `serial_number` category field. `serial_numbers` lists the ones that matched, as `{"serial_number": ..., "piece": ..., "gone": ...}`. `piece` is the UUID of the piece, or `null` for a value of the field, and `gone` says whether the piece is no longer in stock.
 
 ---
 
 ### 6. Barcode & QR Code Operations
 
 #### Code Lookup
-Find the entries for a scanned code: a label code, an entry identifier or a product barcode:
+Find the entries for a scanned code: a label code, an entry identifier, a product barcode or a serial number:
 
 ```http
 POST /api/codes/lookup/
@@ -362,7 +433,7 @@ POST /api/codes/lookup/
 }
 ```
 
-- `identifier` (required unless `label_code` is given): the scanned code. A code with a valid check character is looked up as a [label code](./barcodes-and-labels#label-codes) first, then as an identifier, then as a product barcode.
+- `identifier` (required unless `label_code` is given): the scanned code. A code with a valid check character is looked up as a [label code](./barcodes-and-labels#label-codes) first, then as an identifier, then as a product barcode and a serial number.
 - `label_code` (optional): for the link in a QR code with a label code (`/i/{label code}`). Only label codes are searched. Lowercase, hyphens and spaces are accepted.
 - `inventory` (optional): an inventory UUID to search first, then all other inventories you can access.
 - `inventory_identifier` (optional): for the link in a QR code (`/i/{inventory identifier}/{identifier}`), which names its inventory. Only that inventory is searched, and only for identifiers.
@@ -383,7 +454,9 @@ POST /api/codes/lookup/
 }
 ```
 
-`matched_by` is `label_code`, `identifier` or `barcode`. A label code or identifier match comes back alone. A barcode can be on several entries, so all of them come back (up to 50), those of the given inventory first. No match answers `404`.
+`matched_by` is `label_code`, `identifier`, `barcode` or `serial_number`. A label code or identifier match comes back alone. A barcode or serial number can be on several entries, so all of them come back (up to 50 of each kind), those of the given inventory first. An entry comes back twice if the code is both its barcode and its serial number. No match answers `404`.
+
+A match by serial number also has a `serial_number` object with `serial_number`, `piece` and `gone`, as in the [search](#5-search).
 
 :::note
 In v1.5.0 and earlier, the response was a single entry object instead of a `matches` list, and product barcodes weren't searched.
