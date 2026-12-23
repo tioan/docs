@@ -28,12 +28,13 @@ The owner decides in the inventory settings under **Purchases**, for each member
 | --- | --- | --- | --- | --- |
 | See purchases, prices, receipts and warranty | yes | yes | yes | no |
 | See what sold articles had [cost](./sales#cost-and-difference) | yes | yes | yes | no |
-| Record, correct, undo and return purchases, add and delete receipts | yes | yes | no | no |
+| See the [value](#value) of articles, areas and the inventory | yes | yes | yes | no |
+| Record, correct, undo and return purchases, add and delete receipts, enter replacement values | yes | yes | no | no |
 | Choose who may do what, change the currency, pass on | yes | no | no | no |
 
 Members without access see no card on the article and a page that only says so. They do see the results in the inventory: a new article, a higher quantity, or new [serial numbers](./barcodes-and-labels#serial-numbers).
 
-Purchases aren't part of the export of an inventory. API keys, the AI assistant and MCP can't read them.
+Purchases themselves aren't part of the export of an inventory, only the [values of the articles](#value-in-the-export), and only if the member who exports may see purchases. The AI assistant and MCP can't read either. With an API key, only the [metrics](./prometheus-metrics#value-of-the-inventory) show the total value, to a user who may see purchases.
 
 :::warning[What this can't prevent]
 Every member can delete the whole inventory and with it the purchases, unless single sign-on manages it. Administrators of the instance can read the database and its backups.
@@ -124,10 +125,70 @@ Click **Return** next to an article of the purchase. Enter how many pieces go ba
 
 Deleting a return puts its pieces back into the stock, with their serial numbers.
 
+## Value
+
+The module adds up what the articles in stock had cost, for each article, box, shelf and area and for the whole inventory. Only members who may see purchases see it:
+
+- The card **Value** on the page of an article, box, shelf or area. If an article contains others, the card also shows **With everything in it**.
+- The card **Value of the inventory** on the dashboard.
+- **Value of the inventory** on the **Purchases** page, with the value by area.
+
+:::note
+This is what you paid, not what you would get for it today. OpenInvento calculates no depreciation.
+:::
+
+### What counts
+
+- **Pieces in stock** count, whether they are lent out, reserved or for sale. Sold, returned and removed pieces don't, and an article with a quantity of 0 isn't worth anything.
+- **A recorded piece** that is in a purchase counts with its own price.
+- **All other pieces** count with the average of all purchases of the article, weighted by the number of pieces. If more pieces are recorded than are in stock, all count with the average until you say which one is gone.
+- **All prices** include their part of [postage and discount](#postage-and-discount) and what the shop refunded.
+- **Several currencies** each have their own total. Nothing is converted.
+
+For example, you bought 2 lamps for 40 € and later one for 40 € with 4 € postage, so 28 € on average. The 3 lamps are worth 84 €. After you gave one away, the other 2 are worth 56 €. If the lamp for 44 € is a recorded piece and still there, they are worth 72 €: 44 € and 28 €.
+
+The value of each article is rounded to the cent, and all totals add up these values.
+
+### What a total doesn't know
+
+A total can only contain prices that somebody has recorded. Below it, OpenInvento says how many articles are concerned. Click a line to see which ones:
+
+| Note | Meaning |
+| --- | --- |
+| **articles without a price** | They aren't in the total. |
+| **articles with pieces of unknown price** | Some of their pieces are missing in the total, which is therefore "at least" this amount. |
+| **articles partly estimated** | You have more pieces than purchases with a price. The average of the known ones counts for the others too. |
+| **articles without postage and discount** | Another price in the same purchase is unknown, so these can't be split. |
+| **articles without a replacement value** | They are missing in the total of the replacement values. |
+
+### Replacement value
+
+For insurance, it often matters what buying something again would cost. Click **Enter replacement value** in the card of an article and enter the price of one piece. It counts for all pieces in stock.
+
+Replacement values have a total of their own and are never mixed with the purchase prices. Nobody has to enter them. OpenInvento doesn't look up prices and doesn't change them over time.
+
+### Value in the export
+
+The file with the articles in the [export of an inventory](../setup-installation/updating-and-backups#3-inventory-csv-export) has five more columns if the member who exports may see purchases:
+
+| Column | Content |
+| --- | --- |
+| `purchase_value` | The value of all pieces in stock at purchase prices |
+| `value_currency` | Its currency |
+| `purchase_value_basis` | How exact the value is: `price` (every piece cost the same), `piece` (each piece with its own price), `average`, `at_least` (some prices are unknown) or `currencies` (bought in several currencies, so the value is empty) |
+| `replacement_value` | The replacement value of all pieces in stock |
+| `replacement_value_currency` | Its currency |
+
+Without a price or a replacement value, the cells are empty. They are also empty for articles that aren't in stock.
+
+:::warning[The file then contains prices]
+Keep that in mind before you pass the export on. Members without access to purchases and exports with an API key get a file without these columns.
+:::
+
 ## Articles that change
 
 - **Deleted articles** stay in the purchase with their name and serial numbers. The same goes for a single piece that is deleted.
-- **Moved to another inventory:** the purchase stays where it was recorded, because other members decide there. The card of the article in the new inventory doesn't show it. The purchase keeps the serial numbers as they were before the move.
+- **Moved to another inventory:** the purchase stays where it was recorded, because other members decide there. The card of the article in the new inventory doesn't show it. The purchase keeps the serial numbers as they were before the move. In the new inventory, the article has no price and no replacement value. Both count again if it comes back.
 - **Purchase date:** if the article has its own **Purchase date** and no purchase was on that day, the card says so. The recorded purchase counts.
 
 ## Currency
@@ -154,6 +215,10 @@ The module serves its data below `/api/purchases/`, only for browser sessions. A
 | `/api/purchases/purchases/<uuid>/receipts/` | `POST` | Add a receipt: `file` or `link` |
 | `/api/purchases/receipts/<uuid>/` | `GET`, `DELETE` | Download the file; delete the receipt |
 | `/api/purchases/entries/<uuid>/` | `GET` | The purchases of an article |
+| `/api/purchases/entries/<uuid>/value/` | `GET` | The value of an article, box, shelf or area |
+| `/api/purchases/entries/<uuid>/replacement-value/` | `PUT`, `DELETE` | Set the replacement value of one piece: `{"amount": "35.00", "currency": "EUR"}`; delete it |
+| `/api/purchases/inventories/<uuid>/value/` | `GET` | The value of the inventory and of its areas |
+| `/api/purchases/inventories/<uuid>/value/articles/` | `GET` | The articles a note is about: `note`, for example `without_price`, optional `entry` and `page` |
 
 A line has a `kind` (`new`, `stock` or `document`), a `quantity` and an `amount` for all pieces, or `null` if the price is unknown. `new` needs `article` with `name`, `parent` and `category`; the others need `entry`. Optional are `warranty_until`, `pieces` and `take_field`.
 

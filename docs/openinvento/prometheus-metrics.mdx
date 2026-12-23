@@ -30,6 +30,7 @@ Scrapers need the API key because they have no browser session. To check the num
 | :--- | :--- |
 | An instance administrator | Instance metrics and every inventory |
 | Any other user | Only the inventories the user is a member of |
+| A user who may see purchases | Also the [value](#value-of-the-inventory) of these inventories |
 
 To end a scraper's access, revoke its key under **Settings** &rarr; **API Keys**.
 
@@ -47,7 +48,24 @@ All metrics are gauges. Inventories are identified by their UUID; names are not 
 | `openinvento_inventory_entries` | `inventory_uuid`, `type` (`area`, `shelf`, `box`, `article`) | Any | Number of entries per type; types without entries are reported as `0`. |
 | `openinvento_inventory_members` | `inventory_uuid` | Any | Number of users with access to the inventory. |
 
-Example response:
+### Value of the inventory
+
+:::info[Available after v1.8.1]
+These metrics are not part of v1.8.1 and earlier.
+:::
+
+If the [purchases module](./purchases) is enabled, three more metrics show what the articles in stock had cost. They contain only inventories whose purchases the user of the key may see. Being an administrator isn't enough for that: the owner of the purchases has to allow it.
+
+| Metric | Labels | Description |
+| :--- | :--- | :--- |
+| `openinvento_inventory_value` | `inventory_uuid`, `currency` | [Value](./purchases#value) at purchase prices, one line for each currency. |
+| `openinvento_inventory_entries_without_price` | `inventory_uuid` | Number of articles in stock without a known price. They are missing in the value. |
+| `openinvento_inventory_entries_with_incomplete_price` | `inventory_uuid` | Number of articles in stock of which only some pieces have a known price. |
+
+These values are calculated from all purchases on every scrape. That takes about a second for 5,000 articles, so don't scrape large inventories every few seconds.
+
+### Example response
+
 
 ```text
 # HELP openinvento_build_info OpenInvento version.
