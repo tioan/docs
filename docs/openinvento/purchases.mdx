@@ -30,15 +30,17 @@ The owner decides in the inventory settings under **Purchases**, for each member
 | See what sold articles had [cost](./sales#cost-and-difference) | yes | yes | yes | no |
 | See the [value](#value) of articles, areas and the inventory, download the [insurance report](#insurance-report) | yes | yes | yes | no |
 | See [disposed pieces](#disposed-pieces) | yes | yes | yes | no |
-| Record, correct, undo and return purchases, add and delete receipts, enter replacement values, record disposals | yes | yes | no | no |
-| Choose who may do what, change the currency, pass on | yes | no | no | no |
+| [Export purchases](#export-purchases) with their receipts | yes | yes | yes | no |
+| See [recorded changes](#recorded-changes) | yes | yes | yes | no |
+| Record, correct, undo or cancel, and return purchases, add and delete receipts, enter replacement values, record disposals | yes | yes | no | no |
+| Choose who may do what, change the currency, pass on, switch between private and [commercial](#commercial-purchases) | yes | no | no | no |
 
 Members without access see no card on the article and a page that only says so. They do see the results in the inventory: a new article, a higher quantity, or new [serial numbers](./barcodes-and-labels#serial-numbers).
 
-Purchases themselves aren't part of the export of an inventory, only the [values of the articles](#value-in-the-export), and only if the member who exports may see purchases. The AI assistant and MCP can't read either. With an API key, only the [metrics](./prometheus-metrics#value-of-the-inventory) show the total value, to a user who may see purchases.
+Purchases have [their own export](#export-purchases). They aren't part of the export of an inventory, only the [values of the articles](#value-in-the-export), and only if the member who exports may see purchases. The AI assistant and MCP can't read either. With an API key, only the [metrics](./prometheus-metrics#value-of-the-inventory) show the total value, to a user who may see purchases.
 
 :::warning[What this can't prevent]
-Every member can delete the whole inventory and with it the purchases, unless single sign-on manages it. Administrators of the instance can read the database and its backups.
+Every member can delete the whole inventory and with it the purchases, unless they are [commercial](#commercial-purchases) or single sign-on manages the inventory. Administrators of the instance can read the database and its backups.
 :::
 
 ### If the owner leaves
@@ -125,6 +127,76 @@ Click **Return** next to an article of the purchase. Enter how many pieces go ba
 - The price per piece then counts for the pieces you kept, after refunds. The total of the purchase stays as it is on the receipt.
 
 Deleting a return puts its pieces back into the stock, with their serial numbers.
+
+## Commercial purchases
+
+Purchases are private at first, and only the final price counts. If the inventory belongs to a company or association, the owner can switch to **Commercial** in the inventory settings under **Purchases**. This is for all purchases of the inventory, also the earlier ones.
+
+| | Private | Commercial |
+| --- | --- | --- |
+| Invoice number and date | no | yes |
+| Net amount and tax rate for each article, postage and discount | no | yes |
+| Remove a purchase | **Undo purchase** deletes it | **Cancel purchase** keeps it with a reason |
+| Remove a receipt | Deletes it | **Mark as replaced** keeps it |
+| [Recorded changes](#recorded-changes) | no | yes |
+| Delete the inventory | yes | Not while it has purchases |
+
+### Net amounts and tax
+
+All of these fields are optional. Enter them the way they are on the invoice. If one of price, net amount and tax rate is missing, the form suggests it. If the three don't match, the form says so and still saves what you entered, because invoices round differently.
+
+Values, the insurance report and the comparison with a sale always use what was paid, with the tax.
+
+If a discount covers several tax rates, enter lower prices for the articles instead of a discount.
+
+### Cancel a purchase
+
+Click **Cancel purchase**, enter the reason and choose whether the pieces also leave the stock. The purchase stays in the list with its receipts, but counts nowhere any more: not in values, costs, the insurance report or the metrics, and it isn't in the card of the article. This can't be taken back. You can still add receipts, for example a credit note.
+
+### Recorded changes
+
+From the switch on, OpenInvento records every change to a purchase, its articles, returns and receipts: who, when, and the values before and after. The list is at the end of each purchase, and for the whole inventory under **Purchases** &rarr; **Recorded changes**. No page and no API call can edit it.
+
+What happened before the switch isn't in the list. Neither are changes to the articles themselves, replacement values and disposals.
+
+### Switch back to private
+
+The owner can switch back at any time. Invoice numbers, net amounts and tax rates are kept but hidden. Purchases and the inventory can then be deleted again. The recorded changes stay until the inventory itself is deleted. They also keep the switch and every purchase that is deleted later.
+
+:::warning[What commercial purchases don't do]
+They make changes visible to the members of the inventory. They don't make OpenInvento an accounting system or an archive that meets legal requirements. Whoever has access to the database can change everything, and a returned article has a refund but no net amount. Ask your tax adviser what you need, and keep the original invoices.
+:::
+
+## Export purchases
+
+Open **Purchases** &rarr; **Export purchases**. Everybody who may see purchases can download them.
+
+- **Download CSV** creates a table for a spreadsheet.
+- **CSV and receipts (ZIP)** has the same table and all uploaded receipts. Links to receipts are in the table. If a file is missing on the server, `missing-receipts.txt` names it.
+
+With **Only a period**, the date of purchase counts. Purchases without a date are only in the export without a period. In a commercial inventory, tick **With cancelled purchases** to add those too.
+
+The table has one row for each article of a purchase. Column names and numbers are the same in every language:
+
+| Column | Content |
+| --- | --- |
+| `purchase` | The ID of the purchase, the same in all of its rows |
+| `purchased_on`, `shop`, `order_number`, `currency`, `note` | As entered |
+| `article`, `quantity` | The current name of the article, and the pieces that were bought |
+| `amount` | The price of all pieces. Empty if it is unknown, `0.00` if it was free |
+| `amount_with_shares` | The price with its part of [postage and discount](#postage-and-discount) |
+| `warranty_until`, `serial_numbers` | As entered |
+| `returned`, `refund` | The pieces that went back to the shop, and the refund for them |
+| `postage`, `discount` | Only in the first row of a purchase, so you can add up the column |
+| `receipts`, `receipt_links` | The names of the files in the ZIP file, and the links. Replaced ones have `(replaced)` after the name |
+| `invoice_number`, `invoice_date`, `net_amount`, `tax_rate`, `postage_net`, `postage_tax_rate`, `discount_net`, `discount_tax_rate` | Only in a commercial inventory |
+| `cancelled_on`, `cancel_reason` | Only with cancelled purchases. Leave these rows out when you add up amounts |
+
+Amounts in different currencies have to be added up separately.
+
+:::warning[The files contain prices and receipts]
+Everybody who gets them sees them, also members without access to purchases.
+:::
 
 ## Value
 
@@ -254,11 +326,12 @@ The module serves its data below `/api/purchases/`, only for browser sessions. A
 
 | Endpoint | Methods | Purpose |
 | --- | --- | --- |
-| `/api/purchases/inventories/<uuid>/` | `GET`, `POST`, `PATCH` | What you may do; set purchases up: `{"currency": "EUR"}`; change `currency`, `all_members` and `members` as the owner |
+| `/api/purchases/inventories/<uuid>/` | `GET`, `POST`, `PATCH` | What you may do; set purchases up: `{"currency": "EUR"}`; change `currency`, `kind` (`private` or `commercial`), `all_members` and `members` as the owner |
 | `/api/purchases/inventories/<uuid>/transfer/` | `POST` | Name another owner: `{"user": "<uuid>"}` |
 | `/api/purchases/inventories/<uuid>/take-over/` | `POST` | Become the owner after the old one has left |
 | `/api/purchases/inventories/<uuid>/purchases/` | `GET`, `POST` | The purchases in pages of 50, with `search`, `shop`, `year` and `page`; record one |
 | `/api/purchases/purchases/<uuid>/` | `GET`, `PATCH`, `DELETE` | One purchase; correct it; undo it, with `?remove_stock=true` together with the pieces it had added |
+| `/api/purchases/purchases/<uuid>/cancel/` | `POST` | Cancel a commercial one: `{"reason": "Ordered twice", "remove_stock": false, "pieces": []}` |
 | `/api/purchases/purchases/<uuid>/lines/` | `POST` | Add an article |
 | `/api/purchases/lines/<id>/` | `DELETE` | Remove one, also with `?remove_stock=true` |
 | `/api/purchases/lines/<id>/pieces/` | `POST` | Say later which pieces were bought: `{"pieces": [...], "take_field": false}` |
@@ -266,13 +339,15 @@ The module serves its data below `/api/purchases/`, only for browser sessions. A
 | `/api/purchases/lines/<id>/returns/` | `POST` | Return pieces: `{"quantity": 1, "refund": "5.00", "returned_on": "2026-03-10", "note": "", "remove_stock": true, "pieces": []}` |
 | `/api/purchases/returns/<id>/` | `DELETE` | Delete a return |
 | `/api/purchases/purchases/<uuid>/receipts/` | `POST` | Add a receipt: `file` or `link` |
-| `/api/purchases/receipts/<uuid>/` | `GET`, `DELETE` | Download the file; delete the receipt |
+| `/api/purchases/receipts/<uuid>/` | `GET`, `PATCH`, `DELETE` | Download the file; mark a commercial one: `{"replaced": true}`; delete a private one |
 | `/api/purchases/entries/<uuid>/` | `GET` | The purchases of an article |
 | `/api/purchases/entries/<uuid>/value/` | `GET` | The value of an article, box, shelf or area |
 | `/api/purchases/entries/<uuid>/replacement-value/` | `PUT`, `DELETE` | Set the replacement value of one piece: `{"amount": "35.00", "currency": "EUR"}`; delete it |
 | `/api/purchases/inventories/<uuid>/value/` | `GET` | The value of the inventory and of its areas |
 | `/api/purchases/inventories/<uuid>/value/articles/` | `GET` | The articles a note is about: `note`, for example `without_price`, optional `entry` and `page` |
 | `/api/purchases/inventories/<uuid>/report/` | `GET` | The [insurance report](#insurance-report) as a file, see below |
+| `/api/purchases/inventories/<uuid>/changes/` | `GET` | The recorded changes in pages, with `purchase` and `page` |
+| `/api/purchases/inventories/<uuid>/export/` | `GET` | The [export](#export-purchases): `file` is `csv` or `zip`, optional are `first` and `last` (days, both or none) and `cancelled` |
 | `/api/purchases/inventories/<uuid>/disposals/` | `GET`, `POST` | The disposals in pages of 50, with `reason` and `page`; record one |
 | `/api/purchases/disposals/<id>/` | `PATCH`, `DELETE` | Change `reason`, `disposed_on`, `recipient`, `received`, `received_currency` and `note`; undo it |
 | `/api/purchases/disposals/<id>/value/` | `POST` | Calculate its value again |
@@ -280,6 +355,8 @@ The module serves its data below `/api/purchases/`, only for browser sessions. A
 A line has a `kind` (`new`, `stock` or `document`), a `quantity` and an `amount` for all pieces, or `null` if the price is unknown. `new` needs `article` with `name`, `parent` and `category`; the others need `entry`. Optional are `warranty_until`, `pieces` and `take_field`.
 
 Each of the `pieces` of a line is either a recorded one, `{"piece": "<uuid>"}`, or a new one with `serial_number` or `note`. Both can have a `warranty_until`. `take_field` also makes a piece of the serial number in the field of the article. Without it, the first piece of such an article is refused.
+
+In a commercial inventory, a purchase can also have `invoice_number`, `invoice_date`, `postage_net`, `postage_tax_rate`, `discount_net` and `discount_tax_rate`, and a line `net_amount` and `tax_rate`. In a private one, they are refused.
 
 The report needs `file`: `pdf`, `csv` or `disposals` (a CSV file with the disposed pieces). Optional are `language` (`en`, `de`, `es` or `fr`), `value` (`purchase` or `replacement`), `area` with a UUID, `lowest`, `photos`, and `disposed_from` and `disposed_to` with `notes` and `recipients`. `disposals` needs both days.
 
