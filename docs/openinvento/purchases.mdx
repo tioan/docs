@@ -28,8 +28,9 @@ The owner decides in the inventory settings under **Purchases**, for each member
 | --- | --- | --- | --- | --- |
 | See purchases, prices, receipts and warranty | yes | yes | yes | no |
 | See what sold articles had [cost](./sales#cost-and-difference) | yes | yes | yes | no |
-| See the [value](#value) of articles, areas and the inventory | yes | yes | yes | no |
-| Record, correct, undo and return purchases, add and delete receipts, enter replacement values | yes | yes | no | no |
+| See the [value](#value) of articles, areas and the inventory, download the [insurance report](#insurance-report) | yes | yes | yes | no |
+| See [disposed pieces](#disposed-pieces) | yes | yes | yes | no |
+| Record, correct, undo and return purchases, add and delete receipts, enter replacement values, record disposals | yes | yes | no | no |
 | Choose who may do what, change the currency, pass on | yes | no | no | no |
 
 Members without access see no card on the article and a page that only says so. They do see the results in the inventory: a new article, a higher quantity, or new [serial numbers](./barcodes-and-labels#serial-numbers).
@@ -185,9 +186,61 @@ Without a price or a replacement value, the cells are empty. They are also empty
 Keep that in mind before you pass the export on. Members without access to purchases and exports with an API key get a file without these columns.
 :::
 
+## Insurance report
+
+The report lists the articles in stock with photo, place, serial numbers, purchase and value, for example for your insurer. Open **Purchases** &rarr; **Insurance report**. Everybody who may see purchases can download it.
+
+| Option | Effect |
+| --- | --- |
+| **What is in it** | The whole inventory or a single area |
+| **Which value** | The purchase value or the [replacement value](#replacement-value) |
+| **Lowest value** | Leaves out articles whose pieces are worth less than this together. The report says how many that are and what they are worth |
+| **With photos** | Only in the PDF. A report with many photos takes longer |
+| **List disposed pieces** | Adds the [disposed pieces](#disposed-pieces) of a period |
+
+- **Download PDF** creates a file to print or send, grouped by area.
+- **Download CSV** creates a table for a spreadsheet. It has no photos, but all purchases and serial numbers of each article. The PDF shows up to 3 purchases and 20 serial numbers and says how many more there are. An article bought in several currencies has one row for each currency.
+
+The report counts like the [value](#what-counts), and it says which prices are [unknown or estimated](#what-a-total-doesnt-know). An article of which only some prices are known stays in the report even if it is below the lowest value.
+
+The report has the language you use in OpenInvento.
+
+A PDF with 5,000 articles took about 20 seconds in our test, and 8 seconds without photos. If creating it fails on a slow server, leave out the photos or create one report for each area.
+
+:::warning[The file contains prices]
+Everybody who gets the file sees them, also members without access to purchases. Members entered these details, so the report isn't an appraisal. Ask your insurer what they need.
+:::
+
+### Names in other scripts
+
+The PDF can show Latin, Greek, Cyrillic, Chinese, Japanese and Korean characters. It can't show others, such as Arabic, Hebrew, Hindi or Thai characters and emoji. It then says so next to the article. The CSV file has all characters.
+
+The font for Chinese, Japanese and Korean is part of the container image. If you run OpenInvento without it, install WenQuanYi Micro Hei and set `CJK_FONT_PATH` to its file if it isn't at `/usr/share/fonts/truetype/wqy/wqy-microhei.ttc`.
+
+## Disposed pieces
+
+Record pieces that are gone for good without being sold: given away, broken, lost or stolen. For sold pieces, use [Sales](./sales).
+
+Click **Record a disposal** in the **Purchases** card of the article or on the page **Disposed pieces**. Enter the reason, the date and the number of pieces. Recipient, note and the amount received, for example from the insurer, are optional.
+
+- **The pieces leave the stock.** Switch this off if they weren't counted any more.
+- **If the article has recorded pieces,** choose which ones are gone. You can also choose pieces that are already recorded as no longer in stock. They are never subtracted again.
+- **Loans and reservations stay.** If a piece got lost while it was lent out, mark it as returned in the loan yourself.
+- **The value of the pieces is saved** at that moment, both the purchase value and the replacement value. Later purchases don't change it. If you add or correct a purchase, click **Calculate the value again** next to the disposal.
+- **The amount received** is shown next to the value and never subtracted from it. You can enter it later.
+
+The page **Disposed pieces** lists all disposals, also those of articles that were deleted since. Click **Change** to correct the reason, date, recipient, note and amount received. To change the number or the pieces, click **Undo** and record the disposal again. **Undo** puts the pieces back into the stock that the disposal had taken out.
+
+### In the insurance report
+
+Tick **List disposed pieces** and choose a period. The PDF then has a list of its own with the value of these pieces and what you received for them. Both have their own totals, separate from the articles in stock. The lowest value doesn't apply to them. For a table, click **Disposed pieces as CSV**.
+
+Notes and recipients are left out, because they can name people. Tick **With notes** or **With recipients** to add them.
+
 ## Articles that change
 
 - **Deleted articles** stay in the purchase with their name and serial numbers. The same goes for a single piece that is deleted.
+- **Disposals** keep the name and place of the article, its serial numbers and the value.
 - **Moved to another inventory:** the purchase stays where it was recorded, because other members decide there. The card of the article in the new inventory doesn't show it. The purchase keeps the serial numbers as they were before the move. In the new inventory, the article has no price and no replacement value. Both count again if it comes back.
 - **Purchase date:** if the article has its own **Purchase date** and no purchase was on that day, the card says so. The recorded purchase counts.
 
@@ -219,10 +272,18 @@ The module serves its data below `/api/purchases/`, only for browser sessions. A
 | `/api/purchases/entries/<uuid>/replacement-value/` | `PUT`, `DELETE` | Set the replacement value of one piece: `{"amount": "35.00", "currency": "EUR"}`; delete it |
 | `/api/purchases/inventories/<uuid>/value/` | `GET` | The value of the inventory and of its areas |
 | `/api/purchases/inventories/<uuid>/value/articles/` | `GET` | The articles a note is about: `note`, for example `without_price`, optional `entry` and `page` |
+| `/api/purchases/inventories/<uuid>/report/` | `GET` | The [insurance report](#insurance-report) as a file, see below |
+| `/api/purchases/inventories/<uuid>/disposals/` | `GET`, `POST` | The disposals in pages of 50, with `reason` and `page`; record one |
+| `/api/purchases/disposals/<id>/` | `PATCH`, `DELETE` | Change `reason`, `disposed_on`, `recipient`, `received`, `received_currency` and `note`; undo it |
+| `/api/purchases/disposals/<id>/value/` | `POST` | Calculate its value again |
 
 A line has a `kind` (`new`, `stock` or `document`), a `quantity` and an `amount` for all pieces, or `null` if the price is unknown. `new` needs `article` with `name`, `parent` and `category`; the others need `entry`. Optional are `warranty_until`, `pieces` and `take_field`.
 
 Each of the `pieces` of a line is either a recorded one, `{"piece": "<uuid>"}`, or a new one with `serial_number` or `note`. Both can have a `warranty_until`. `take_field` also makes a piece of the serial number in the field of the article. Without it, the first piece of such an article is refused.
+
+The report needs `file`: `pdf`, `csv` or `disposals` (a CSV file with the disposed pieces). Optional are `language` (`en`, `de`, `es` or `fr`), `value` (`purchase` or `replacement`), `area` with a UUID, `lowest`, `photos`, and `disposed_from` and `disposed_to` with `notes` and `recipients`. `disposals` needs both days.
+
+A disposal needs `entry`, `quantity`, `reason` (`given_away`, `broken`, `lost` or `stolen`) and `disposed_on`. Optional are `recipient`, `received`, `received_currency`, `note`, `remove_stock` and `pieces`.
 
 When returning or deleting, `pieces` is a list of UUIDs of the recorded pieces that leave the stock. For `DELETE`, send it in the body: `{"pieces": ["<uuid>"]}`.
 
