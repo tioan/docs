@@ -80,7 +80,20 @@ Click **Record sale** on the article or on the **Sales** page in the sidebar. En
 
 The **Sales** page lists everything that is for sale in the selected inventory, and everything that was sold. A sale doesn't name the buyer. It stays in the list when the article is deleted.
 
-**Undo** deletes a sale and puts the pieces back. An offer that ended with this sale continues. If the article was deleted or moved to another inventory, only the sale is deleted.
+### Choose the piece that was sold
+
+If an article has recorded [pieces with a serial number](./barcodes-and-labels#serial-numbers), **Record sale** asks which ones were sold. The same goes for held pieces, for the requests of buyers and for each article of a kit. Holding pieces or accepting a request doesn't choose any; that happens at the handover.
+
+- The chosen pieces are no longer in stock once the sale is recorded. A scan still finds them.
+- If a piece isn't recorded or you don't know which one it was, choose that instead. If more pieces are recorded than are in stock afterwards, the article asks which one is gone.
+- The list of sales names the pieces to all members, also after the article is deleted. If you correct a serial number later, the sale shows the corrected one.
+- **Buyers never see a serial number**, neither on the public page nor behind the link of their request.
+
+Without recorded pieces, nothing is asked.
+
+### Undo a sale
+
+**Undo** deletes a sale and puts the pieces back. An offer that ended with this sale continues. If the article was deleted or moved to another inventory, only the sale is deleted. The recorded pieces of the sale come back too. If one was deleted or is back in stock already, only the quantity changes.
 
 ## Public sales page
 
@@ -96,7 +109,7 @@ The page starts in the language of the browser. Visitors can choose another one 
 | --- | --- |
 | Name, image, price, **Negotiable** and the text for buyers | Location, identifier and description of the article |
 | How many pieces are for sale | The quantity in stock and how many you keep |
-| Whether it is available, reserved for someone else, or lent out | For whom it is held or to whom it is lent, and your notes |
+| Whether it is available, reserved for someone else, or lent out | For whom it is held or to whom it is lent, your notes and all serial numbers |
 | The further photos that you show to them, see [Photos](#photos) | The other photos |
 | The manufacturer, categories and tags that you release, see [Filters](#filters) | All other categories and tags, and other fields |
 | The articles in a kit that is for sale, and the kit an article belongs to | Kits that aren't for sale, and past sales |
@@ -241,12 +254,12 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | Endpoint | Methods | Purpose |
 | --- | --- | --- |
 | `/api/sales/entries/<uuid>/` | `GET`, `PUT`, `DELETE` | The offer of an article, with its quantity, currency, last sale and kits; offer it or replace the offer; take it off sale |
-| `/api/sales/entries/<uuid>/sell/` | `POST` | Record a sale: `{"quantity": 1, "price": "40.00"}` |
+| `/api/sales/entries/<uuid>/sell/` | `GET`, `POST` | The recorded pieces to choose from; record a sale: `{"quantity": 1, "price": "40.00", "pieces": ["<uuid>"]}` |
 | `/api/sales/entries/<uuid>/holds/` | `POST` | Hold pieces: `{"quantity": 2, "note": "For Robin"}` |
 | `/api/sales/kits/<id>/` | `PUT`, `DELETE` | Offer a kit or replace its offer; take it off sale |
-| `/api/sales/kits/<id>/sell/`, `/api/sales/kits/<id>/holds/` | `POST` | The same for whole kits as for the pieces of an article |
+| `/api/sales/kits/<id>/sell/`, `/api/sales/kits/<id>/holds/` | `GET` (only `sell/`), `POST` | The same for whole kits as for the pieces of an article |
 | `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
-| `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces or kits, with the same data as `sell/` |
+| `/api/sales/holds/<id>/sell/` | `GET`, `POST` | The recorded pieces to choose from; record the sale of held pieces or kits, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
 | `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide`, `request_retention_days`, `count_views`, `show_manufacturer`, and `public_categories` and `public_tags` (lists of uuids) |
 | `/api/sales/inventories/<uuid>/public/` | `PUT`, `DELETE` | Make the sales page public or private |
@@ -271,8 +284,10 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`), `stock_number` (the pieces to keep, or the pieces for sale) and `only_in_kits`. A kit only has the first three. Fields you leave out get their default.
 
+`pieces` of a sale is optional and holds the uuids of the recorded [pieces](./externalAPI#pieces-with-a-serial-number) that were sold. If you leave it out, the sale only lowers the quantity. `GET` on `sell/` lists the articles that have recorded pieces in stock, with `quantity` as the number of pieces for each one that is sold: 1, or the pieces in a kit. The list of sales has the `serial_number` and `note` of the sold pieces in `pieces`, for a kit in each of its `items`.
+
 The public page lists the addresses of the visible photos of each article in `photos`, the image of the article first. Add `?small=1` for the small version, and `?keep=1` to allow the browser to keep the photo. `manufacturer`, `category` and `tags` hold the names that the owner released, otherwise `null` or an empty list. Which further photos are visible is part of the [article](./externalAPI#further-photos-of-an-article): `is_public`.
 
-Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. A wrong choice of pieces leads to `piece_not_found`, `piece_already_gone` or `sales_too_many_pieces_chosen`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
 
 Requests have their own codes: `sales_deciders_only`, `sales_requests_unavailable`, `sales_requests_full`, `sales_request_offer_gone`, `sales_amount_required`, `sales_request_all_or_nothing`, `sales_request_closed`, `sales_request_not_available` and `sales_request_not_finished`. If an error is about single items, `params.items` names them by their place in the call, some with the pieces that are left as `available`.
