@@ -8,7 +8,7 @@ sidebar_position: 14
 The purchases module is not part of v1.8.1 and earlier. Enable it in **Settings** &rarr; **Admin settings (instance)** &rarr; **Modules**, see [Additional Modules](./modules#manage-modules).
 :::
 
-The optional **purchases** module records what was bought: shop, date, order number, postage, receipts, and one or more articles with quantity and price. An article can have many purchases.
+The optional **purchases** module records what was bought: shop, date, order number, postage, receipts, and one or more articles with quantity, price, warranty and serial numbers. An article can have many purchases.
 
 :::note[This doesn't replace bookkeeping]
 OpenInvento stores what members enter. It posts nothing to accounts, calculates no tax, checks no invoice, and doesn't claim to meet any legal requirement for keeping records.
@@ -26,11 +26,11 @@ The owner decides in the inventory settings under **Purchases**, for each member
 
 | | Owner | See and record | See purchases | Nothing (default) |
 | --- | --- | --- | --- | --- |
-| See purchases, prices and receipts | yes | yes | yes | no |
+| See purchases, prices, receipts and warranty | yes | yes | yes | no |
 | Record, correct, undo and return purchases, add and delete receipts | yes | yes | no | no |
 | Choose who may do what, change the currency, pass on | yes | no | no | no |
 
-Members without access see no card on the article and a page that only says so. They do see the results in the inventory: a new article or a higher quantity.
+Members without access see no card on the article and a page that only says so. They do see the results in the inventory: a new article, a higher quantity, or new [serial numbers](./barcodes-and-labels#serial-numbers).
 
 Purchases aren't part of the export of an inventory. API keys, the AI assistant and MCP can't read them.
 
@@ -73,20 +73,40 @@ The parts always add up to the total of the receipt, to the cent. If one price i
 
 If only one article was cheaper, enter its lower price instead of a discount.
 
+### Warranty
+
+Enter the warranty in months or with its last day. It counts for all pieces of the line, also for articles without serial numbers. OpenInvento saves the last day, so months need a date of purchase: 24 months from 1 March 2026 last until 1 March 2028.
+
+If the article has its own field **Warranty period in months**, the form starts with that value. The purchase never changes the field. If the two don't match, the card of the article says so, and the recorded purchase counts.
+
+### Serial numbers
+
+Open **Serial numbers** in a line to say which pieces you bought. Type them, use a keyboard scanner, or scan them with the camera. You don't have to enter all of them. A piece whose number can't be read gets a note instead, such as "blue sticker".
+
+- **A new article** and **More of an article** create the pieces together with the quantity. If you buy back a piece that is recorded as no longer in stock, enter its number or choose it from the list. The same piece is then back in stock.
+- **Something that is already counted** lets you choose from the pieces the article has, including those no longer in stock. Missing serial numbers are added as long as there is room in the stock.
+- Under **Different warranty**, a piece can have a last day of its own.
+
+If the article has a serial number in its own field, the form says so. That number becomes a piece too, as described under [Serial numbers](./barcodes-and-labels#serial-numbers).
+
+The card of the article shows the serial numbers and the warranty of each purchase. If a piece was bought twice, only the latest purchase shows it there. The search on the **Purchases** page finds serial numbers too.
+
 ### Receipts
 
 Add PDF, JPG or PNG files up to 4 MB each, or a link that starts with `http://` or `https://`. Files are stored unchanged, including what is hidden in a photo, such as the place where it was taken. Their names aren't stored. Only members who may see the purchases can download them.
 
 ## Correct a purchase
 
-Open the purchase and click **Edit** to change everything on the receipt, including prices. The article and quantity of a line stay as they are, so the effect on the stock is always clear. To change them, remove the line and add it again.
+Open the purchase and click **Edit** to change everything on the receipt, including prices and warranty. The article and quantity of a line stay as they are, so the effect on the stock is always clear. To change them, remove the line and add it again.
+
+Click **Serial numbers** next to an article to say later which pieces were bought. Each piece has buttons to change its warranty or to take it out of the purchase. The piece itself stays with the article, and the stock doesn't change.
 
 **Undo purchase** deletes a purchase and its receipts for good. **Remove** does the same with a single line. Both ask what happens to the stock:
 
 - **Delete only the record.** The stock stays as it is.
-- **Also take the pieces out of the stock.** At most as many as the purchase had added, and never more than there are.
+- **Also take the pieces out of the stock.** At most as many as the purchase had added, and never more than there are. If the article has recorded pieces, choose which ones go. Those of the purchase are suggested if all of them go.
 
-The article itself always stays, even if the purchase had created it.
+The article itself always stays, even if the purchase had created it. Pieces that go are kept as no longer in stock.
 
 :::note
 OpenInvento doesn't check whether these pieces are lent out. Check that yourself before you take them out of the stock.
@@ -97,15 +117,16 @@ OpenInvento doesn't check whether these pieces are lent out. Check that yourself
 Click **Return** next to an article of the purchase. Enter how many pieces go back, the date and the refund. A line can have several returns, together at most all of its pieces.
 
 - The pieces leave the stock. Switch this off if they weren't counted any more.
+- If the article has recorded pieces, choose which ones go back. Leave out those that aren't recorded.
 - The refund can include postage. All refunds together can't be higher than the total of the purchase.
 - The price per piece then counts for the pieces you kept, after refunds. The total of the purchase stays as it is on the receipt.
 
-Deleting a return puts its pieces back into the stock.
+Deleting a return puts its pieces back into the stock, with their serial numbers.
 
 ## Articles that change
 
-- **Deleted articles** stay in the purchase with their name.
-- **Moved to another inventory:** the purchase stays where it was recorded, because other members decide there. The card of the article in the new inventory doesn't show it.
+- **Deleted articles** stay in the purchase with their name and serial numbers. The same goes for a single piece that is deleted.
+- **Moved to another inventory:** the purchase stays where it was recorded, because other members decide there. The card of the article in the new inventory doesn't show it. The purchase keeps the serial numbers as they were before the move.
 - **Purchase date:** if the article has its own **Purchase date** and no purchase was on that day, the card says so. The recorded purchase counts.
 
 ## Currency
@@ -125,12 +146,18 @@ The module serves its data below `/api/purchases/`, only for browser sessions. A
 | `/api/purchases/purchases/<uuid>/` | `GET`, `PATCH`, `DELETE` | One purchase; correct it; undo it, with `?remove_stock=true` together with the pieces it had added |
 | `/api/purchases/purchases/<uuid>/lines/` | `POST` | Add an article |
 | `/api/purchases/lines/<id>/` | `DELETE` | Remove one, also with `?remove_stock=true` |
-| `/api/purchases/lines/<id>/returns/` | `POST` | Return pieces: `{"quantity": 1, "refund": "5.00", "returned_on": "2026-03-10", "note": "", "remove_stock": true}` |
+| `/api/purchases/lines/<id>/pieces/` | `POST` | Say later which pieces were bought: `{"pieces": [...], "take_field": false}` |
+| `/api/purchases/pieces/<id>/` | `PATCH`, `DELETE` | Change the warranty of a piece: `{"warranty_until": "2028-03-01"}`, or `null` for the one of the line; take it out of the purchase |
+| `/api/purchases/lines/<id>/returns/` | `POST` | Return pieces: `{"quantity": 1, "refund": "5.00", "returned_on": "2026-03-10", "note": "", "remove_stock": true, "pieces": []}` |
 | `/api/purchases/returns/<id>/` | `DELETE` | Delete a return |
 | `/api/purchases/purchases/<uuid>/receipts/` | `POST` | Add a receipt: `file` or `link` |
 | `/api/purchases/receipts/<uuid>/` | `GET`, `DELETE` | Download the file; delete the receipt |
 | `/api/purchases/entries/<uuid>/` | `GET` | The purchases of an article |
 
-A line has a `kind` (`new`, `stock` or `document`), a `quantity` and an `amount` for all pieces, or `null` if the price is unknown. `new` needs `article` with `name`, `parent` and `category`; the others need `entry`.
+A line has a `kind` (`new`, `stock` or `document`), a `quantity` and an `amount` for all pieces, or `null` if the price is unknown. `new` needs `article` with `name`, `parent` and `category`; the others need `entry`. Optional are `warranty_until`, `pieces` and `take_field`.
 
-Errors carry a `code` that starts with `purchases_`. Without access, a purchase looks like one that doesn't exist.
+Each of the `pieces` of a line is either a recorded one, `{"piece": "<uuid>"}`, or a new one with `serial_number` or `note`. Both can have a `warranty_until`. `take_field` also makes a piece of the serial number in the field of the article. Without it, the first piece of such an article is refused.
+
+When returning or deleting, `pieces` is a list of UUIDs of the recorded pieces that leave the stock. For `DELETE`, send it in the body: `{"pieces": ["<uuid>"]}`.
+
+Errors carry a `code` that starts with `purchases_`, or one of those for [pieces](./externalAPI#pieces-with-a-serial-number), such as `serial_number_exists`. Without access, a purchase looks like one that doesn't exist.
