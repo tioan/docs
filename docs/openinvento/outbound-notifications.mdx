@@ -1,0 +1,142 @@
+---
+sidebar_position: 10
+---
+
+# Notifications Outside the App
+
+The module **Notifications outside the app** (`notifications`) sends the notifications of OpenInvento by email or to chat and push services such as ntfy, Matrix or Telegram as well. It also calls webhooks, for example to start an automation in Home Assistant.
+
+It is off by default, because data leaves your server with it. An administrator enables it under **Settings** &rarr; **Admin settings (instance)** &rarr; **Modules** and confirms that.
+
+Available after v1.8.1.
+
+## Requirements
+
+- The task scheduler has to run, because it sends the messages. If you set `ENABLE_TASK_SCHEDULER=false`, nothing is sent, and the settings pages say so.
+- `APP_URL` has to be set, so that messages can contain a link to OpenInvento.
+- For emails, the instance needs a mail server, see [Email](#email).
+- For services and webhooks in your own network, an administrator has to allow the network, see [Addresses in your own network](#addresses-in-your-own-network).
+
+## Channels: what you get yourself
+
+Go to **Settings** &rarr; **Notifications outside the app**. Every user has their own channels and chooses for each one which kinds of notifications it gets. The notifications in the app stay as they are.
+
+- **Get emails** sends to the address of your account.
+- **Add service** takes the URL of a service in the format of [Apprise](https://github.com/caronc/apprise/wiki), for example `ntfy://ntfy.example.org/my-topic`. The wiki lists all services and what their URLs look like. The URL is stored encrypted and never shown again, because it often contains a password. To change it, enter it again.
+
+**Send test** sends a message the same way as a real one and shows what came of it.
+
+A channel gets at most 30 messages per hour. If there are more, a single message says how many were left out. Notifications of an inventory you are no longer a member of aren't sent.
+
+## Webhooks: what other systems get
+
+Go to **Inventory settings** &rarr; **Webhooks**. All members of an inventory can manage its webhooks. A webhook is an address that OpenInvento calls with a `POST` request when something happens in the inventory.
+
+Under **Events** you choose what it is called for. Besides the kinds of notifications, there are events for entries. These are off in a new webhook, because there can be many of them:
+
+| Event | When |
+| :--- | :--- |
+| `entry_created` | An article, box, shelf or area was created. |
+| `entry_updated` | Something else about it was changed. |
+| `entry_moved` | It is in another place now. |
+| `entry_quantity_changed` | The quantity of an article changed. |
+| `entry_deleted` | It was deleted. If a box is deleted with what is in it, each entry has its own event. |
+| `low_stock` | The quantity fell to the minimum or below. |
+| `date_reminder` | A date field reminds of something. |
+| `test` | Somebody used **Send test**. |
+
+Modules add their own events, for example `publicpage` for a message from somebody who found something. Every member can see what a webhook gets, so requests that only the owner of a collection or offer decides about don't reach webhooks. The owner's own channels get them.
+
+If an entry moves to another inventory, the webhooks of the old one get `entry_moved` without a link and don't learn where it went.
+
+### Content of a request
+
+```json
+{
+  "delivery_id": "0d5f3c1e-6f0b-4a53-9d0c-2f6b1c0c7a11",
+  "event": "entry_quantity_changed",
+  "created_at": "2026-12-23T14:05:12.480215+00:00",
+  "inventory": { "id": "…", "name": "Workshop" },
+  "entry": { "id": "…", "identifier": "A-0042", "name": "Wood screws", "type": "article" },
+  "link": "https://inventory.example.com/app/articles/…"
+}
+```
+
+`entry` is `null` if the event isn't about an entry. The request never contains the text of a message, because that can hold contact details. Use the link, or ask the [API](./externalAPI) for more.
+
+| Header | Content |
+| :--- | :--- |
+| `X-OpenInvento-Event` | The event, as in the body. |
+| `X-OpenInvento-Delivery` | The ID of the delivery, as in the body. |
+| `X-OpenInvento-Timestamp` | When the request was sent, in seconds since 1970. |
+| `X-OpenInvento-Signature` | `sha256=` and the signature. |
+
+### Check the signature
+
+Anybody who knows the address of your receiver can send requests to it. The signature shows that a request comes from your instance. You see the signing key once, after adding the webhook. **New signing key** replaces it, and the old one stops working at once.
+
+The signature is an HMAC with SHA-256 over the timestamp, a dot and the body exactly as it was received:
+
+```python
+import hashlib
+import hmac
+import time
+
+def is_genuine(key: str, headers, body: bytes) -> bool:
+    timestamp = headers["X-OpenInvento-Timestamp"]
+    expected = "sha256=" + hmac.new(key.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+    recent = abs(time.time() - int(timestamp)) < 300
+    return recent and hmac.compare_digest(expected, headers["X-OpenInvento-Signature"])
+```
+
+### Answers and retries
+
+- Any status from 200 to 299 counts as delivered. Redirects aren't followed.
+- After a timeout, a failed connection or the status 408, 429 or 5xx, OpenInvento tries again after 1 minute, 5 minutes, 30 minutes, 2 hours and 12 hours. Any other status is final.
+- Answer quickly and do the work afterwards. A request takes 20 seconds at most.
+- In rare cases a request arrives twice, for example after a restart in the wrong moment. It then has the same `delivery_id`. **Send again** creates a new one.
+- Events can arrive in another order than they happened. `created_at` tells when they did.
+- A webhook gets at most 300 events per hour.
+
+**Show the last requests** lists the last 20 with their status.
+
+## Email
+
+An administrator sets the mail server with environment variables:
+
+| Variable | Default | Description |
+| :--- | :---: | :--- |
+| `EMAIL_HOST` | `None` | Mail server. Without it, nobody can choose emails. |
+| `EMAIL_PORT` | `25` | Usually `587` with `EMAIL_USE_TLS` and `465` with `EMAIL_USE_SSL`. |
+| `EMAIL_USE_TLS` | `false` | Encrypt with STARTTLS. |
+| `EMAIL_USE_SSL` | `false` | Encrypt from the start. Set only one of the two. |
+| `EMAIL_HOST_USER` | empty | User name, if the server needs one. |
+| `EMAIL_HOST_PASSWORD` | empty | Password for it. |
+| `EMAIL_FROM` | `openinvento@localhost` | Sender, for example `OpenInvento <inventory@example.com>`. Most mail servers refuse messages without a real one. |
+
+Once there is a mail server, administrators can enter email addresses for the users, also if signing in by email is switched off.
+
+## Addresses in your own network
+
+Every user can enter an address, and the server connects to it. So that nobody can reach other devices in your network this way, only public addresses are allowed. `NOTIFICATIONS_ALLOWED_NETWORKS` allows more, for example for ntfy or Home Assistant at home:
+
+```dotenv
+NOTIFICATIONS_ALLOWED_NETWORKS=192.168.1.20/32,fd00:1234::/64
+```
+
+Name only what is needed. The mail server from `EMAIL_HOST` is always allowed.
+
+If the server uses an HTTP proxy, OpenInvento only sees the address of the proxy. The proxy then has to keep requests away from your network.
+
+## Settings of the module
+
+An administrator finds them next to the module under **Modules**:
+
+- **Everybody may add services and webhooks**: if this is off, users can only choose emails to the address of their account. Existing services and webhooks keep working.
+- **Days to keep the list of sent messages**: 7 by default. The list says when and how something was sent, not what it said. The text of a message is deleted as soon as it was sent or has failed for good.
+
+## Privacy
+
+- Messages contain what the notification in the app says, for example the name of an article or the message of a finder. The operators of the services can read that.
+- The addresses of channels and webhooks are encrypted with `SECRET_KEY`. After a change of the [`SECRET_KEY`](../security/secret-key), they have to be entered again.
+- Channels and webhooks can only be managed by users who are signed in, not with an API key.

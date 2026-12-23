@@ -26,6 +26,6 @@ UPDATE_CHECK_TIME=09:00
 
 ## Control the scheduler
 
-`ENABLE_TASK_SCHEDULER` controls whether the daily task scheduler starts. Set it to `false` to disable all scheduled jobs.
+`ENABLE_TASK_SCHEDULER` controls whether the daily task scheduler starts. Set it to `false` to disable all scheduled jobs. [Emails, messages to other services and webhooks](./outbound-notifications) aren't sent then either.
 
 `ENABLE_UPDATE_CHECKER` controls whether the update check is registered. It does not disable the date-field or low-stock notification jobs.
