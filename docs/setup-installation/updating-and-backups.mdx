@@ -75,7 +75,7 @@ Instance administrators can download a full archive containing the complete data
 2. Go to **Settings** &rarr; **Instance Settings**.
 3. Click **Download Backup**.
 
-Under the hood, this calls the `/api/instance-settings/backup/` endpoint, bundling the entire `DATA_DIRECTORY` into a compressed ZIP file named `openinvento-instance-backup.zip`.
+Under the hood, this calls the `/api/instance-settings/backup/` endpoint, bundling the entire `DATA_DIRECTORY` into a compressed ZIP file named `openinvento-instance-backup.zip`. [External modules](../openinvento/external-modules#backups) themselves aren't part of it, only their data.
 
 :::caution Admin Privileges Required
 The instance backup endpoint is restricted strictly to instance administrators because it archives the entire data store across all inventories.
