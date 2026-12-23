@@ -45,9 +45,11 @@ A **Required** item needs an answer before the loan is marked as returned. **Pro
 
 The answers are under **Return checklist** in **Your loans**.
 
+In the same dialog, **Add note or photos** records [how the item came back](./loans#notes-and-photos-on-return).
+
 ## Open problems
 
-A problem stays open until someone clicks **Mark as resolved**. All members of the inventory see the open problems with their notes, and all can resolve them. The problems are listed under **Open problems** on the **Loans** page and on the page of the article or box. The name of the member who reported a problem is only shown if [**Show who lends and reserves**](./loans#who-sees-what) is on.
+A problem stays open until someone clicks **Mark as resolved**. All members of the inventory see the open problems with their notes, and all can resolve them. As long as a problem is open, they also see the [note and the photos of the return](./loans#notes-and-photos-on-return). The problems are listed under **Open problems** on the **Loans** page and on the page of the article or box. The name of the member who reported a problem is only shown if [**Show who lends and reserves**](./loans#who-sees-what) is on.
 
 Whoever lends the item out next sees its open problems first, but can still lend it out.
 
@@ -61,7 +63,7 @@ In the public view of a collection, an entry shows neither **Available** nor **L
 | --- | --- | --- |
 | `/api/loans/checklists/` | `GET`, `POST` | List the checklists (`?inventory=<uuid>`); create one with `kind` (`lend` or `return`), one of `inventory`, `category` or `entry`, `add_general` and `items`, each with `text`, `required` and, for returning, `blocks_lending` |
 | `/api/loans/checklists/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One checklist; `items` always replaces the whole list |
-| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` or `?kind=return`, and what you want to lend out or return: `entry=<uuid>` and `kit=<id>`, `loan=<id>`, or `kit_loan=<id>`. Repeat `entry`, `kit` and `loan` for several |
+| `/api/loans/checklists/applicable/` | `GET` | The items to answer: `?kind=lend` or `?kind=return`, and what you want to lend out or return: `entry=<uuid>` and `kit=<id>`, `loan=<id>`, or `kit_loan=<id>`. Repeat `entry`, `kit` and `loan` for several. For returning, `include_all=true` also names what has no checklist |
 | `/api/loans/problems/` | `GET` | List the open problems (`?inventory=<uuid>` or `?entry=<uuid>`) |
 | `/api/loans/problems/<id>/resolve/` | `POST` | Mark a problem as resolved |
 

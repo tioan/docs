@@ -31,6 +31,24 @@ If something isn't free, nothing is booked yet. OpenInvento names what is missin
 
 To return several items, tick them under **Your loans** and click **Return selected**. Tick only some of them if the rest is still out.
 
+### Notes and photos on return
+
+:::info[Available after v1.8.0]
+Notes and photos on return are not part of v1.8.0 and earlier.
+:::
+
+You can record how something came back, for example its condition or missing parts.
+
+1. Click **With note** next to **Mark returned**, **Return everything** or **Return selected**. The button is in the [calendar](#calendar) too. For a single item of a kit, it is only an icon.
+2. Write a note, add up to 5 photos (JPEG or PNG), or both. If you return several items, each has its own: open the fields with **Add note or photos**.
+3. Click **Mark returned**.
+
+Both are optional. To add or change them later, click the icon **Note and photos of the return** next to the returned loan in **Your loans**.
+
+To be asked on every return, switch on **Ask on every return** on the **Loans** page. You can still leave the note and the photos empty. The setting applies to every member of the inventory, is off at first, and every member can change it.
+
+The note and the photos are for whoever recorded the loan. Other members only see them while a [problem](./loan-checklists#open-problems) from this return is open. OpenInvento stores the photos without metadata, such as the place where they were taken, and scales them down.
+
 ## Reservations
 
 :::info[Available after v1.8.0]
@@ -150,21 +168,25 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 | --- | --- | --- |
 | `/api/loans/` | `GET`, `POST` | List your loans; record one with `entry`, `quantity`, `due_at` (date and time) and `notes` |
 | `/api/loans/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One of your loans |
-| `/api/loans/<id>/return/` | `POST` | Mark it as returned |
+| `/api/loans/<id>/return/` | `POST` | Mark it as returned, optionally with `return_note` |
+| `/api/loans/<id>/photos/` | `POST` | Add a photo to a returned loan: `image` as `multipart/form-data`, JPEG or PNG, at most 4 MiB |
+| `/api/loans/photos/<id>/` | `GET`, `DELETE` | One photo of a return |
 | `/api/loans/lend/` | `POST` | Lend out several at once: `items`, each with `entry` and `quantity`, and `kits` with their ids, at most 20 together; optionally `due_at` and `notes` |
-| `/api/loans/return/` | `POST` | Mark several as returned: `{"loans": [<id>, ...]}` |
+| `/api/loans/return/` | `POST` | Mark several as returned: `{"loans": [<id>, ...]}`, optionally with `return_notes`, each with `loan` and `note` |
 | `/api/loans/reservations/` | `GET`, `POST` | List the open reservations (`?inventory=<uuid>`); create one with `entry`, `quantity`, `starts_on`, `ends_on` and `notes` |
 | `/api/loans/reservations/<id>/lend/` | `POST` | Lend it out |
 | `/api/loans/reservations/<id>/cancel/` | `POST` | Cancel it |
 | `/api/loans/reservations/reserve/` | `POST` | Reserve several at once: `items`, `kits`, `starts_on`, `ends_on` and `notes` |
 | `/api/loans/reservations/lend/` | `POST` | Lend out several: `{"reservations": [<id>, ...]}` |
 | `/api/loans/reservations/cancel/` | `POST` | Cancel several: `{"reservations": [<id>, ...]}` |
-| `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The settings `show_names` and `reminder_days` (`0` for off, `1`, `2`, `3` or `7`) |
+| `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The settings `show_names`, `ask_on_return` and `reminder_days` (`0` for off, `1`, `2`, `3` or `7`) |
 | `/api/loans/calendar/<inventory uuid>/` | `GET` | Loans and reservations from one day to another, at most 100 days: `?from=2026-12-01&to=2026-12-31` |
 | `/api/loans/kits/` | `GET`, `POST` | List the kits (`?inventory=<uuid>`); create one with `inventory`, `name` and `items`, each with `entry` and `quantity` |
 | `/api/loans/kits/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One kit; `items` always replaces the whole list |
 | `/api/loans/kits/<id>/lend/` | `POST` | Lend out all items, optionally with `due_at` and `notes` |
-| `/api/loans/kit-loans/<id>/return/` | `POST` | Return everything that is still out; the id is the `kit_loan` of the loans |
+| `/api/loans/kit-loans/<id>/return/` | `POST` | Return everything that is still out; the id is the `kit_loan` of the loans. Optionally with `return_notes`, each with `entry` and `note` |
+
+A returned loan has its `return_note`, which you can change with `PATCH`, and its `photos`, each with `id` and `url`. A photo for a loan that isn't returned yet is refused with the code `loan_not_returned`, a sixth photo with `loan_too_many_photos`.
 
 The link for calendar apps can only be created and revoked in a browser session, not with an API key.
 
