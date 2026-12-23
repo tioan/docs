@@ -189,11 +189,11 @@ When you need to find an item or verify what is stored inside a box:
 2. Click **Scan a code** to use the camera, or the **External Barcode Scanner** button next to it to use a barcode scanner.
 3. OpenInvento opens the article, box, shelf, or area that belongs to the code.
 
-The scanner reads the links in QR codes, plain label codes and identifiers, and the [product barcodes](#product-barcodes) stored on articles:
+The scanner reads the links in QR codes, plain label codes and identifiers, and the [product barcodes](#product-barcodes) and [serial numbers](#serial-numbers) stored on articles:
 
 - **Label codes first:** a code with a valid check character that is an entry's label code opens that entry.
 - **Then identifiers:** a code that is an entry's identifier opens that entry, even if an article has the same number as a barcode.
-- **Then product barcodes:** otherwise OpenInvento looks for articles with that barcode, starting with the selected inventory, then in all other inventories you're a member of.
+- **Then product barcodes and serial numbers:** otherwise OpenInvento looks for articles with that barcode or serial number, starting with the selected inventory, then in all other inventories you're a member of.
 - **Several matches:** the same product can be stored in several places, for example a spare pack in the cellar and an open one in the kitchen. Then a list shows every match with its inventory, and you pick the one you mean.
 
 You can also scan a QR code with your phone's camera app outside OpenInvento: it opens the entry in the browser.
@@ -220,9 +220,41 @@ Articles can store the barcodes printed on their packaging, so scanning the pack
 - **Check digits:** a number with a wrong check digit is rejected, usually because of a typo. If the code really is like that, save it as `Other`.
 - **Several barcodes:** an article can have several, for example when the packaging changed, or a medicine pack carries both a PZN and an EAN. Several articles can share a barcode too.
 
-Serial numbers stay a category field (`serial_number` in **Electronics**), because every device has its own. Scanning doesn't search category fields.
+A serial number isn't a product barcode, because every device has its own. See [Serial Numbers](#serial-numbers).
 
 :::note
 Upgrading from v1.5.0 or earlier
 The default fields `barcode` (**Food**), `isbn` (**Books**) and `pzn_barcode` (**Medicine**) are replaced by product barcodes. Their values are moved into the articles' barcodes when you upgrade, and the three fields are removed. A value that doesn't pass the check digit is kept as `Other`.
 :::
+
+---
+
+## Serial Numbers
+
+If you have several devices of the same kind, one article is enough: record each device as a **piece** with its own serial number. This is optional, and you don't have to record all of them.
+
+### Recording serial numbers
+
+1. Open the article and click **Record serial numbers**.
+2. Scan one number after the other, with the camera or a [barcode scanner in keyboard mode](#external-barcode-scanners), or type them. Every number is saved right away.
+3. Stop whenever you like. The article shows how many of its pieces are recorded, for example *3 of 4 recorded*.
+
+- **No readable number:** record the piece with a note instead, for example where it stands or what is broken.
+- **More pieces than in stock:** OpenInvento asks whether the stock should go up.
+- **Same number twice:** an article can't have the same serial number twice, whether it is written in upper- or lowercase. If another article of the inventory has the number too, both can keep it, and the piece shows where else it is recorded.
+- **The `serial_number` field:** the default category **Electronics** has a field for one serial number. When you record the first pieces of such an article, its number becomes a piece too, and the field is no longer shown there. Articles without pieces keep using the field.
+
+### When a piece is gone
+
+The quantity of the article always counts, not the number of recorded pieces.
+
+- **Gone** on a piece takes it out of stock and lowers the quantity by one. **Back in stock** does the opposite. Both can be done without changing the quantity, to correct a mistake.
+- If you lower the quantity of an article with pieces, OpenInvento asks which piece is gone. You can skip the question.
+- If the quantity was lowered elsewhere, for example through the [API](./externalAPI#pieces-with-a-serial-number), more pieces can be recorded than there are in stock. The article then asks which one is gone, and nothing is guessed.
+- Pieces that are gone stay in a list of their own, so a scan still tells you what the device was. You can also delete a piece for good.
+
+### Finding a device
+
+The search and the scanner find serial numbers, both those of pieces and those in the `serial_number` field. The article opens with the piece highlighted, even if it is no longer in stock. The search also finds parts of a number, the scanner only the whole one.
+
+Serial numbers are for members of the inventory. They never appear on [public pages](./modules#public-page-module-publicpage).

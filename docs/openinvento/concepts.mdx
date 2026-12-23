@@ -57,6 +57,7 @@ Articles are the physical items you want to keep track of.
 - **Attributes**:
   - **Name & Description**: Detailed notes up to 750 characters.
   - **Quantity & Stock Tracking**: Toggle stock tracking to monitor quantities and receive low-stock alerts.
+  - **Pieces**: Optionally record the [serial number](./barcodes-and-labels#serial-numbers) of every single piece.
   - **Photo**: Upload an image (`.jpg`, `.jpeg`, `.png`) for visual identification.
   - **Attachments**: Attach manuals, receipts, or spec sheets (`.pdf`, `.docx`, `.xlsx`, `.csv`, `.zip`).
   - **System Identifier**: A unique random alphanumeric code automatically assigned for Barcode/QR scanning.
@@ -97,3 +98,5 @@ When a new inventory is created, OpenInvento automatically provisions a set of s
 You can create, modify, or delete categories and custom fields at any time in **Inventory Settings** &rarr; **Categories**.
 
 Product barcodes such as EAN, ISBN or PZN aren't category fields: every article has its own list of them, which scanning searches. See [Product Barcodes](./barcodes-and-labels#product-barcodes).
+
+The `serial_number` field holds one serial number per article. For several devices of the same kind, record [pieces](./barcodes-and-labels#serial-numbers) instead.
