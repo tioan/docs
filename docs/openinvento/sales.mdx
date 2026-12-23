@@ -96,6 +96,7 @@ There is no sign-in, and the link can be passed on. The dialog lists which artic
 | How many pieces are for sale | The quantity in stock and how many you keep |
 | Whether it is available, reserved for someone else, or lent out | For whom it is held or to whom it is lent, and your notes |
 | The further photos that you show to them, see [Photos](#photos) | The other photos |
+| The manufacturer, categories and tags that you release, see [Filters](#filters) | All other categories and tags, and other fields |
 | The articles in a kit that is for sale, and the kit an article belongs to | Kits that aren't for sale, and past sales |
 
 - A kit names all its articles, also those that aren't for sale on their own.
@@ -127,6 +128,34 @@ https://inventory.example.org/public/sales/<link>?collection=<id>
 - The link stays the same when you rename the collection or create a new public link for it. It stops working when you create a new link for the sales page.
 - Visitors can switch to another collection or click **Show everything**. A request they are putting together stays, so it can have articles from several collections.
 - If the collection is private, or nothing in it is for sale, the link shows the whole page. Nothing tells visitors why.
+
+### Filters
+
+Visitors can filter the page by manufacturer, product type and tags once the owner releases them. Under **Filters for visitors** on the **Sales** page, choose:
+
+- **Manufacturer**: the field **Manufacturer** of the articles.
+- **Product types**: the [categories](./concepts) that visitors may see.
+- **Tags**: the tags that visitors may see.
+
+To choose a range, click the first name and then the last one while holding Shift. Click **Save filters** at the end.
+
+:::warning[The names become public]
+Everyone with the link sees the names you release, and which offers have them. If you rename a released category or tag, the new name is public at once. New ones stay private until you release them. An article in a category that isn't released shows up under **Not specified**, so nobody learns about the category.
+:::
+
+- Visitors can choose several manufacturers and product types. An offer has to match one of the manufacturers, one of the product types and all chosen tags, and also the search and the collection.
+- The numbers say how many offers fit the other filters. The most frequent names come first. Spellings that differ only in capital letters are one manufacturer.
+- A kit is found if one of its articles on the page matches all filters.
+- A filter without any data isn't shown.
+- The search also finds the names you released.
+
+The filters are part of the address, so visitors can share a filtered page:
+
+```text
+https://inventory.example.org/public/sales/<link>?manufacturer=Bosch&type=Tools&tag=New
+```
+
+A name that nothing on the page has is ignored. If you rename a category or tag, old links show the page without this filter.
 
 ### Prices on the page of a collection
 
@@ -215,7 +244,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
 | `/api/sales/holds/<id>/sell/` | `POST` | Record the sale of held pieces or kits, with the same data as `sell/` |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
-| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide`, `request_retention_days` and `count_views` |
+| `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide`, `request_retention_days`, `count_views`, `show_manufacturer`, and `public_categories` and `public_tags` (lists of uuids) |
 | `/api/sales/inventories/<uuid>/public/` | `PUT`, `DELETE` | Make the sales page public or private |
 | `/api/sales/inventories/<uuid>/public/new-link/` | `POST` | Replace the public link |
 | `/api/sales/inventories/<uuid>/transfer/` | `POST` | Pass the page on: `{"owner": "<uuid of a member>"}` |
@@ -238,7 +267,7 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 
 `PUT` takes `price` (per piece; `null` for "make an offer", `0` for "to give away"), `negotiable`, `note`, `stock_mode` (`keep` or `fixed`), `stock_number` (the pieces to keep, or the pieces for sale) and `only_in_kits`. A kit only has the first three. Fields you leave out get their default.
 
-The public page lists the addresses of the visible photos of each article in `photos`, the image of the article first. Add `?small=1` for the small version, and `?keep=1` to allow the browser to keep the photo. Which further photos are visible is part of the [article](./externalAPI#further-photos-of-an-article): `is_public`.
+The public page lists the addresses of the visible photos of each article in `photos`, the image of the article first. Add `?small=1` for the small version, and `?keep=1` to allow the browser to keep the photo. `manufacturer`, `category` and `tags` hold the names that the owner released, otherwise `null` or an empty list. Which further photos are visible is part of the [article](./externalAPI#further-photos-of-an-article): `is_public`.
 
 Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
 
