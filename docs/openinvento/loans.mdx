@@ -16,7 +16,7 @@ The optional **loans** module records which articles and boxes are lent out and 
 **Your loans** lists the loans you recorded, in all your inventories, with their due dates and notes. Only you see this list. Click **Mark returned** when something comes back; the loan then stays in the list with the day of its return.
 
 :::note
-OpenInvento doesn't compare a loan with other loans: you can record more pieces than there are. It also sends no reminder when a loan is due.
+OpenInvento doesn't compare a loan with other loans: you can record more pieces than there are.
 :::
 
 ### Several items at once
@@ -64,6 +64,30 @@ A new loan is refused if it would take pieces that are reserved. The message nam
 ### Who sees what
 
 All members see which items are reserved and when. Your notes stay with you. Other members see your name only if **Show who lends and reserves** is on. The setting applies to the inventory, is off at first, and every member can change it.
+
+## Reminders
+
+:::info[Available after v1.8.0]
+Reminders are not part of v1.8.0 and earlier.
+:::
+
+OpenInvento reminds you of your own reservations and loans with a notification in the app:
+
+| When | Title of the notification |
+| --- | --- |
+| Before the first day of your reservation | **Reservation starts on** … |
+| Before your loan is due | **Loan due on** … |
+| Once, after the due date has passed | **Loan overdue since** … |
+
+Under **Reminders** on the **Loans** page, choose how early the first two arrive: **1 day before** (the default), 2, 3 or 7 days before. **Off** turns off all three. The setting applies to every member of the inventory, and every member can change it.
+
+- Each reminder comes once. If you change the due date of a loan, you are reminded of the new one.
+- A loan without a due date gets no reminder.
+- The items of a [kit](#kits) that are due on the same day share one notification, which lists what is still out.
+- A reminder you already got stays in your notifications when you cancel the reservation or return the item early.
+- Members who left the inventory get no reminders.
+
+The reminders are sent once a day. The administrator of the instance can choose the time, see [Scheduled Notifications](./scheduled-notifications). When reminders first become available, everyone with overdue loans gets one notification for each of them.
 
 ## Calendar
 
@@ -135,7 +159,7 @@ The module serves loans below `/api/loans/`, for browser sessions and [API keys]
 | `/api/loans/reservations/reserve/` | `POST` | Reserve several at once: `items`, `kits`, `starts_on`, `ends_on` and `notes` |
 | `/api/loans/reservations/lend/` | `POST` | Lend out several: `{"reservations": [<id>, ...]}` |
 | `/api/loans/reservations/cancel/` | `POST` | Cancel several: `{"reservations": [<id>, ...]}` |
-| `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The setting `show_names` |
+| `/api/loans/settings/<inventory uuid>/` | `GET`, `PATCH` | The settings `show_names` and `reminder_days` (`0` for off, `1`, `2`, `3` or `7`) |
 | `/api/loans/calendar/<inventory uuid>/` | `GET` | Loans and reservations from one day to another, at most 100 days: `?from=2026-12-01&to=2026-12-31` |
 | `/api/loans/kits/` | `GET`, `POST` | List the kits (`?inventory=<uuid>`); create one with `inventory`, `name` and `items`, each with `entry` and `quantity` |
 | `/api/loans/kits/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` | One kit; `items` always replaces the whole list |
