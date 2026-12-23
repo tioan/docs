@@ -91,6 +91,25 @@ If an article has recorded [pieces with a serial number](./barcodes-and-labels#s
 
 Without recorded pieces, nothing is asked.
 
+### Cost and difference
+
+If the [purchases module](./purchases) is enabled, **Record sale** shows what the pieces had cost, and the list of sales shows the cost and the difference to the sale price. Only members who may see the purchases of the inventory see this. Buyers never do, and API keys, the export, the AI assistant and MCP don't get it either.
+
+- **A chosen piece** that is in a purchase counts with its own price.
+- **All other pieces** count with the average of all purchases of the article, weighted by the number of pieces. If the prices differ, the lowest, the highest and the last one are shown too.
+- **All prices** include their part of postage and discount and what the shop refunded, see [Purchases](./purchases#postage-and-discount). Returned pieces don't count.
+- **A kit** costs what its articles had cost.
+- **Unknown prices** are left out of the average, and the dialog says on how many pieces it is based. If the price of a chosen piece or of an article in a kit is unknown, the cost is "at least" the others, and there is no difference.
+- **Several currencies** are never added up or converted. If the article was bought in another currency than it is sold in, you see both amounts without a difference.
+
+For example, you bought 2 lamps for 40 € and later one for 40 € with 4 € postage. They cost 20 €, 20 € and 44 €, so 28 € on average. If you sell one for 30 €, the difference is +2 €. If you choose the piece that cost 44 €, it is −14 €.
+
+The cost is saved with the sale, also if the member who sells can't see it. Later purchases don't change it. If you add or correct a purchase, click **Calculate again** next to the sale: this uses all purchases as they are now, and replaces the saved cost. It isn't possible once the article is deleted or in another inventory.
+
+:::note
+The difference is only the sale price minus the cost. Fees and postage that you pay for the sale aren't in it, so it isn't your profit.
+:::
+
 ### Undo a sale
 
 **Undo** deletes a sale and puts the pieces back. An offer that ended with this sale continues. If the article was deleted or moved to another inventory, only the sale is deleted. The recorded pieces of the sale come back too. If one was deleted or is back in stock already, only the quantity changes.
@@ -260,6 +279,8 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 | `/api/sales/kits/<id>/sell/`, `/api/sales/kits/<id>/holds/` | `GET` (only `sell/`), `POST` | The same for whole kits as for the pieces of an article |
 | `/api/sales/holds/<id>/` | `DELETE` | Release held pieces or kits |
 | `/api/sales/holds/<id>/sell/` | `GET`, `POST` | The recorded pieces to choose from; record the sale of held pieces or kits, with the same data as `sell/` |
+| `/api/sales/entries/<uuid>/sell/cost/`, the same below `kits/<id>/` and `holds/<id>/` | `POST` | What it had cost, before it is sold: `{"quantity": 1, "pieces": ["<uuid>"]}`. Changes nothing |
+| `/api/sales/sales/<id>/cost/` | `POST` | Calculate the cost of a sale again |
 | `/api/sales/sales/<id>/undo/` | `POST` | Undo a sale |
 | `/api/sales/inventories/<uuid>/` | `GET`, `PATCH` | The settings, with the public link, the owner and what you may do; change `currency`, `description`, `members_offer`, `requests_enabled`, `members_decide`, `request_retention_days`, `count_views`, `show_manufacturer`, and `public_categories` and `public_tags` (lists of uuids) |
 | `/api/sales/inventories/<uuid>/public/` | `PUT`, `DELETE` | Make the sales page public or private |
@@ -286,8 +307,10 @@ The module serves its data below `/api/sales/`, for browser sessions and [API ke
 
 `pieces` of a sale is optional and holds the uuids of the recorded [pieces](./externalAPI#pieces-with-a-serial-number) that were sold. If you leave it out, the sale only lowers the quantity. `GET` on `sell/` lists the articles that have recorded pieces in stock, with `quantity` as the number of pieces for each one that is sold: 1, or the pieces in a kit. The list of sales has the `serial_number` and `note` of the sold pieces in `pieces`, for a kit in each of its `items`.
 
+For browser sessions of members who may see purchases, a sale also has `cost` (for all pieces together, or `null`), `cost_currency`, `cost_basis` and `difference`, or `null` if it can't be calculated. For everybody else and with API keys, these fields are missing, and `sell/cost/` answers `{"can_see": false}`. `cost_basis` is `piece` (the chosen pieces' own prices), `price` (all pieces cost the same), `average`, `at_least` (some prices are unknown), `currencies` (bought in several, so there is no sum) or empty if the cost is unknown.
+
 The public page lists the addresses of the visible photos of each article in `photos`, the image of the article first. Add `?small=1` for the small version, and `?keep=1` to allow the browser to keep the photo. `manufacturer`, `category` and `tags` hold the names that the owner released, otherwise `null` or an empty list. Which further photos are visible is part of the [article](./externalAPI#further-photos-of-an-article): `is_public`.
 
-Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. A wrong choice of pieces leads to `piece_not_found`, `piece_already_gone` or `sales_too_many_pieces_chosen`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
+Errors carry a `code`: `sales_articles_only`, `sales_currency_required`, `sales_not_offered`, `sales_only_in_kits`, `sales_kit_has_box`, `sales_offer_has_holds`, `sales_not_enough_pieces` if fewer pieces are for sale or in the hold, `sales_pieces_held` if some of them are held for someone else, or `sales_pieces_lent_out` if some of them are lent out or reserved. For these three, `params.available` holds the highest possible number of pieces or kits. An offer lists its `holds`, and `sellable_pieces` says how many can be sold now to someone without a hold. Loans answers with `entry_held_for_buyer`. A wrong choice of pieces leads to `piece_not_found`, `piece_already_gone` or `sales_too_many_pieces_chosen`. Calculating a cost again can answer with `sales_costs_hidden` or `sales_cost_article_gone`. Around the public page there are `sales_owner_only`, `sales_members_cant_offer`, `sales_has_owner` and `sales_owner_not_member`.
 
 Requests have their own codes: `sales_deciders_only`, `sales_requests_unavailable`, `sales_requests_full`, `sales_request_offer_gone`, `sales_amount_required`, `sales_request_all_or_nothing`, `sales_request_closed`, `sales_request_not_available` and `sales_request_not_finished`. If an error is about single items, `params.items` names them by their place in the call, some with the pieces that are left as `available`.
