@@ -1,0 +1,136 @@
+---
+sidebar_position: 14
+---
+
+# Purchases
+
+:::info[Available after v1.8.1]
+The purchases module is not part of v1.8.1 and earlier. Enable it in **Settings** &rarr; **Admin settings (instance)** &rarr; **Modules**, see [Additional Modules](./modules#manage-modules).
+:::
+
+The optional **purchases** module records what was bought: shop, date, order number, postage, receipts, and one or more articles with quantity and price. An article can have many purchases.
+
+:::note[This doesn't replace bookkeeping]
+OpenInvento stores what members enter. It posts nothing to accounts, calculates no tax, checks no invoice, and doesn't claim to meet any legal requirement for keeping records.
+:::
+
+Purchases are private at first. Only their owner sees them, until they allow other members.
+
+## Set up
+
+Open **Purchases** in the sidebar, choose a currency and click **Set up purchases**. Whoever does this first becomes the **owner** of the purchases of this inventory.
+
+### Who may do what
+
+The owner decides in the inventory settings under **Purchases**, for each member or for all members at once. A member gets the higher of the two.
+
+| | Owner | See and record | See purchases | Nothing (default) |
+| --- | --- | --- | --- | --- |
+| See purchases, prices and receipts | yes | yes | yes | no |
+| Record, correct, undo and return purchases, add and delete receipts | yes | yes | no | no |
+| Choose who may do what, change the currency, pass on | yes | no | no | no |
+
+Members without access see no card on the article and a page that only says so. They do see the results in the inventory: a new article or a higher quantity.
+
+Purchases aren't part of the export of an inventory. API keys, the AI assistant and MCP can't read them.
+
+:::warning[What this can't prevent]
+Every member can delete the whole inventory and with it the purchases, unless single sign-on manages it. Administrators of the instance can read the database and its backups.
+:::
+
+### If the owner leaves
+
+The owner can pass the purchases on to another member. If they leave the inventory without doing so, any member who may record purchases can become the owner in the settings. If there is none, only an administrator of the instance can name a new owner. Members who leave lose their access, also if they come back later.
+
+## Record a purchase
+
+Click **Record a purchase** on the **Purchases** page or in the **Purchases** card of an article. The form follows the order of a receipt: shop and date, then the articles, then postage, discount and the receipt.
+
+For each article, choose what happens to the stock:
+
+| **What did you buy?** | Effect |
+| --- | --- |
+| **A new article** | Creates the article with this quantity |
+| **More of an article** | Adds the pieces to the quantity of the article |
+| **Something that is already counted** | Only documents the purchase. Use it for things you have had for a while |
+
+Enter the price for all pieces together or for one piece. If you don't know it any more, tick **I don't know the price**. An empty date is fine too. `0` means that it was free.
+
+Everything is saved at once or not at all.
+
+### Postage and discount
+
+Both are for the whole purchase and are split among the articles in proportion to their price. If everything was free, the number of pieces decides. For example, with 5 € postage and a 10 € discount:
+
+| Article | Price | With postage and discount | Per piece |
+| --- | --- | --- | --- |
+| 3 clamps | 15.00 € | 14.25 € | 4.75 € |
+| 2 saws | 20.00 € | 19.00 € | 9.50 € |
+| 1 workbench | 65.00 € | 61.75 € | 61.75 € |
+| **Total** | **100.00 €** | **95.00 €** | |
+
+The parts always add up to the total of the receipt, to the cent. If one price is unknown, nothing is split and the total is unknown.
+
+If only one article was cheaper, enter its lower price instead of a discount.
+
+### Receipts
+
+Add PDF, JPG or PNG files up to 4 MB each, or a link that starts with `http://` or `https://`. Files are stored unchanged, including what is hidden in a photo, such as the place where it was taken. Their names aren't stored. Only members who may see the purchases can download them.
+
+## Correct a purchase
+
+Open the purchase and click **Edit** to change everything on the receipt, including prices. The article and quantity of a line stay as they are, so the effect on the stock is always clear. To change them, remove the line and add it again.
+
+**Undo purchase** deletes a purchase and its receipts for good. **Remove** does the same with a single line. Both ask what happens to the stock:
+
+- **Delete only the record.** The stock stays as it is.
+- **Also take the pieces out of the stock.** At most as many as the purchase had added, and never more than there are.
+
+The article itself always stays, even if the purchase had created it.
+
+:::note
+OpenInvento doesn't check whether these pieces are lent out. Check that yourself before you take them out of the stock.
+:::
+
+## Return pieces to the shop
+
+Click **Return** next to an article of the purchase. Enter how many pieces go back, the date and the refund. A line can have several returns, together at most all of its pieces.
+
+- The pieces leave the stock. Switch this off if they weren't counted any more.
+- The refund can include postage. All refunds together can't be higher than the total of the purchase.
+- The price per piece then counts for the pieces you kept, after refunds. The total of the purchase stays as it is on the receipt.
+
+Deleting a return puts its pieces back into the stock.
+
+## Articles that change
+
+- **Deleted articles** stay in the purchase with their name.
+- **Moved to another inventory:** the purchase stays where it was recorded, because other members decide there. The card of the article in the new inventory doesn't show it.
+- **Purchase date:** if the article has its own **Purchase date** and no purchase was on that day, the card says so. The recorded purchase counts.
+
+## Currency
+
+The owner changes the currency for new purchases in the settings. Each purchase can have its own. Nothing is converted.
+
+## API
+
+The module serves its data below `/api/purchases/`, only for browser sessions. API keys don't work.
+
+| Endpoint | Methods | Purpose |
+| --- | --- | --- |
+| `/api/purchases/inventories/<uuid>/` | `GET`, `POST`, `PATCH` | What you may do; set purchases up: `{"currency": "EUR"}`; change `currency`, `all_members` and `members` as the owner |
+| `/api/purchases/inventories/<uuid>/transfer/` | `POST` | Name another owner: `{"user": "<uuid>"}` |
+| `/api/purchases/inventories/<uuid>/take-over/` | `POST` | Become the owner after the old one has left |
+| `/api/purchases/inventories/<uuid>/purchases/` | `GET`, `POST` | The purchases in pages of 50, with `search`, `shop`, `year` and `page`; record one |
+| `/api/purchases/purchases/<uuid>/` | `GET`, `PATCH`, `DELETE` | One purchase; correct it; undo it, with `?remove_stock=true` together with the pieces it had added |
+| `/api/purchases/purchases/<uuid>/lines/` | `POST` | Add an article |
+| `/api/purchases/lines/<id>/` | `DELETE` | Remove one, also with `?remove_stock=true` |
+| `/api/purchases/lines/<id>/returns/` | `POST` | Return pieces: `{"quantity": 1, "refund": "5.00", "returned_on": "2026-03-10", "note": "", "remove_stock": true}` |
+| `/api/purchases/returns/<id>/` | `DELETE` | Delete a return |
+| `/api/purchases/purchases/<uuid>/receipts/` | `POST` | Add a receipt: `file` or `link` |
+| `/api/purchases/receipts/<uuid>/` | `GET`, `DELETE` | Download the file; delete the receipt |
+| `/api/purchases/entries/<uuid>/` | `GET` | The purchases of an article |
+
+A line has a `kind` (`new`, `stock` or `document`), a `quantity` and an `amount` for all pieces, or `null` if the price is unknown. `new` needs `article` with `name`, `parent` and `category`; the others need `entry`.
+
+Errors carry a `code` that starts with `purchases_`. Without access, a purchase looks like one that doesn't exist.
