@@ -83,7 +83,7 @@ GET /api/inventories/
 ```http
 GET /api/inventories/{inventory_uuid}/export/
 ```
-Returns a `ZIP` file containing CSV data for inventory entries. Separate area, shelf, box, and article exports are no longer provided.
+Returns a `ZIP` file containing CSV data for inventory entries. It includes the [history](./entry-history.mdx) as `history.csv`. Separate area, shelf, box, and article exports are no longer provided.
 
 :::note
 This endpoint accepts API keys from v1.5.0. In v1.4.1 and earlier, it needs a logged-in session.

@@ -1,0 +1,64 @@
+---
+sidebar_position: 12
+---
+
+# History of entries
+
+OpenInvento records every change of an area, shelf, box or article: what it was before, what it is now, who did it and when.
+
+## Where you see it
+
+- **On the page of an entry**, in the card *History*: who created it, who changed it last, and behind a click all changes. For a shelf, open *Edit*.
+- **For the whole inventory**, in *Inventory settings → History*. This list also has deleted entries. You can filter it by the kind of change and by person.
+
+All members of the inventory can see the history. Visitors of public pages can't.
+
+## What is recorded
+
+| Change | Example |
+| --- | --- |
+| Created, deleted | also each content of a box that is deleted with everything in it |
+| Moved | Moved from Garage to Cellar |
+| Quantity changed | Quantity: 12 → 9, also by a sale, a purchase or a serial number |
+| Changed | name, identifier, description, icon, category, tags, barcodes, fields, main photo |
+
+If a change wasn't made in the app, the history says how: with an API key, by the AI chat, through MCP or by an import.
+
+It doesn't name the reason for a change of the quantity. Prices and shops of the purchases module are never part of it, because not every member may see them.
+
+:::note[Old texts stay]
+The history keeps the old text of a description or field. Something secret that you delete from an entry can still be read there.
+:::
+
+Not recorded:
+
+- changes from before the update that added the history
+- attachments, further photos, and serial numbers as long as the quantity stays the same
+- a category, tag or field that is deleted for all entries at once
+- changes in the Django admin, except deletions
+
+There is no undo.
+
+## Moving to another inventory
+
+The history belongs to the inventory where something happened. If an article moves to another inventory, its members only see that it came from somewhere else, not where it was or what happened there.
+
+## Settings
+
+Instance administrators find them in the general settings, *History of entries*:
+
+- **Keep changes**: forever (the default), 5, 2 or 1 year. Older changes are deleted once a day by the scheduler. *Don't record new changes* switches the history off and leaves what is there.
+- **Keep the names of deleted accounts**: off by default, so the history shows *Deleted account*. If it is on, the name stays for accounts that are deleted from then on. Switching it off again removes these names.
+
+If an inventory is deleted, its history is deleted too.
+
+## Export and API
+
+The [export of an inventory](../setup-installation/updating-and-backups.mdx#3-inventory-csv-export) contains the history as `history.csv`. When you export, you choose whether it names the people. With an API key, it only does with `?history_names=true`.
+
+An API key that may read can use:
+
+- `GET /api/entries/<uuid>/history/`
+- `GET /api/inventories/<uuid>/history/`, with the filters `kind` and `user`
+
+Both answer with the newest changes first. `limit` says how many (20 by default, up to 100). If `more` is true, continue with `before=<id of the last one>`.
