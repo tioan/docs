@@ -6,7 +6,7 @@ sidebar_position: 11
 
 An external module isn't part of OpenInvento. You install it on your running instance, without building an image of your own.
 
-Available after v1.8.1.
+Available after v1.9.0.
 
 :::warning[An external module can do everything]
 It runs with the same rights as OpenInvento itself. It can read and change the whole database and all files of your instance. The checks on this page make sure that only the module you chose runs, and that nobody has changed it. They don't make a harmful module harmless. Only install a module if you trust the people who made it.
@@ -38,7 +38,7 @@ There is no official catalog yet. If somebody you trust runs one, set `MODULE_CA
 4. Choose **Restart now**. Your instance isn't available for a short time. The container keeps running. If the module fails at this start after all, OpenInvento starts without it, and the page says so.
 5. Enable the module in the list above, like any other module.
 
-Your server only asks the catalog when an administrator opens this page.
+Your server only asks the catalog when an administrator opens this page. The page shows the day on which the catalog was signed.
 
 ### Updates
 
@@ -47,6 +47,16 @@ The catalog shows an update on the same page. If the new version does something 
 ### Withdrawn versions
 
 A catalog can withdraw a version, for example because of a security problem. The administrators get a notification the next time one of them opens the page, and the module is marked there. It isn't switched off, because nobody else should be able to switch off parts of your instance. Update it, or disable and remove it.
+
+### When the catalog changes its key
+
+OpenInvento checks the signature of an installed module at every start. So don't replace the old key in one step:
+
+1. Add the new key to `MODULE_CATALOG_KEYS`, next to the old one, and create the container again.
+2. Once the catalog is signed with the new key, open the page of the external modules. This takes over the new signatures of the modules you have installed.
+3. Remove the old key.
+
+If a module doesn't run afterwards because the second step was left out, open the page and restart OpenInvento from there. If the key was stolen, remove it at once. The modules signed with it then stop, until the catalog has signed them with a new key.
 
 ## Install a file
 
@@ -92,7 +102,7 @@ docker exec --user app openinvento python manage.py module remove my_module
 
 ## Backups
 
-The [instance backup](../setup-installation/updating-and-backups#1-instance-full-backup-one-click) contains the data of external modules and a list of what was installed, but not the modules themselves. A backup must not decide which code runs. After you restore it, install the modules again; until then the module list says that their files are missing.
+The [instance backup](../setup-installation/updating-and-backups#1-instance-full-backup-one-click) contains the data of external modules and a list of what was installed, but not the modules themselves. A backup must not decide which code runs. After you restore it, choose **Install again** for each of them, or install the file again; until then the module list says that their files are missing.
 
 ## If the instance doesn't start
 
@@ -104,11 +114,12 @@ The folder [`module-sdk/`](https://github.com/openinvento/openinvento/tree/main/
 
 1. Copy `module-sdk/example` and give your module a name of its own.
 2. Develop it in a checkout of OpenInvento, linked into `backend/modules/` and `frontend/modules/`. The [description of modules](https://github.com/openinvento/openinvento/blob/main/backend/modules/README.md) explains how they are built and what is different for external ones.
-3. Build the file with `python3 module-sdk/pack.py <folder>`. The same source always gives the same hash, so others can check that your file was built from your source.
+3. Build the file with `python3 module-sdk/pack.py <folder>`. With the same version of OpenInvento, the same source always gives the same hash, so others can check that your file was built from your source.
+4. `module-sdk/release.yml` is a GitHub workflow for the repository of your module. It builds the file and attaches it to a release, with its hash.
 
 What a module can use:
 
-- Models, an API and daily jobs of its own, a card on the pages of entries, pages, settings and notifications.
+- Models, an API and daily jobs of its own, a card on the pages of entries, pages, settings, notifications, actions for selected entries, and pages without a login.
 - The Python packages that OpenInvento has. It can't bring any others.
 - A fixed set of functions and components in the frontend. Other JavaScript packages become part of the module.
 
