@@ -8,7 +8,7 @@ OpenInvento records every change of an area, shelf, box or article: what it was 
 
 ## Where you see it
 
-- **On the page of an entry**, in the card *History*: who created it, who changed it last, and behind a click all changes. For a shelf, open *Edit*.
+- **On the page of an entry**, in the card *History*: who created it, who changed it last, and behind a click all changes.
 - **For the whole inventory**, in *Inventory settings → History*. This list also has deleted entries. You can filter it by the kind of change and by person.
 
 All members of the inventory can see the history. Visitors of public pages can't.
@@ -21,6 +21,8 @@ All members of the inventory can see the history. Visitors of public pages can't
 | Moved | Moved from Garage to Cellar |
 | Quantity changed | Quantity: 12 → 9, also by a sale, a purchase or a serial number |
 | Changed | name, identifier, description, icon, category, tags, barcodes, fields, main photo |
+| Attachments and links | added, renamed, another kind, deleted |
+| Further photos | added, deleted, shown on or hidden from public pages |
 
 If a change wasn't made in the app, the history says how: with an API key, by the AI chat, through MCP or by an import.
 
@@ -30,10 +32,17 @@ It doesn't name the reason for a change of the quantity. Prices and shops of the
 The history keeps the old text of a description or field. Something secret that you delete from an entry can still be read there.
 :::
 
-Not recorded:
+### Names of attachments
+
+The name of an attachment can be personal, for example that of an invoice. The history therefore doesn't store it. It shows the name the attachment has now, and after it is deleted only its kind and file type: *Attachment deleted: Receipt, PDF*. An [instance setting](#settings) keeps the names instead.
+
+The address of a link and the names of photo files are never part of the history.
+
+### What is not recorded
 
 - changes from before the update that added the history
-- attachments, further photos, and serial numbers as long as the quantity stays the same
+- the order of further photos
+- serial numbers as long as the quantity stays the same
 - a category, tag or field that is deleted for all entries at once
 - changes in the Django admin, except deletions
 
@@ -49,6 +58,7 @@ Instance administrators find them in the general settings, *History of entries*:
 
 - **Keep changes**: forever (the default), 5, 2 or 1 year. Older changes are deleted once a day by the scheduler. *Don't record new changes* switches the history off and leaves what is there.
 - **Keep the names of deleted accounts**: off by default, so the history shows *Deleted account*. If it is on, the name stays for accounts that are deleted from then on. Switching it off again removes these names.
+- **Keep the names of attachments**: off by default. If it is on, the history keeps the old and the new name of attachments that are added, changed or deleted from then on, also after they are deleted. All members of the inventory can read them, and they are in the export. Switching it off again removes these names.
 
 If an inventory is deleted, its history is deleted too.
 
