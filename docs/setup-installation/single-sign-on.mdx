@@ -92,6 +92,7 @@ The redirect URI is built from `APP_URL`, so it stays correct behind a reverse p
 | `OIDC_USERNAME_CLAIM` | No | `preferred_username` | Claim used as username when an account is created. Falls back to the local part of the email address. |
 | `OIDC_NAME_CLAIM` | No | `name` | Claim used as display name. |
 | `OIDC_EMAIL_CLAIM` | No | `email` | Claim used as email address. |
+| `OIDC_PICTURE_CLAIM` | No | empty | Claim with the address of the user's picture, usually `picture`. Empty: no pictures from the provider. See [Profile Pictures](#profile-pictures). |
 | `OIDC_CREATE_USERS` | No | `true` | Creates an OpenInvento account on the first login of a new user. When `false`, only accounts that are already linked can log in. |
 | `OIDC_LINK_EXISTING_BY_EMAIL` | No | `false` | Links the first OIDC login to an existing, not yet linked account with the same email address, but only if the provider marks the address as verified (`email_verified`). See the security note below. |
 | `OIDC_AUTO_REDIRECT` | No | `false` | Skips the login page and redirects straight to the provider. |
@@ -327,6 +328,19 @@ Accounts created by single sign-on have **no local password**. The password fiel
 Linking existing accounts by email
 `OIDC_LINK_EXISTING_BY_EMAIL=true` lets whoever controls an email address at the provider take over the OpenInvento account with that address. Only enable it if your provider verifies email addresses and users cannot change them freely, for example to migrate existing local accounts once. Linking only happens if the provider sends `email_verified: true` and the account is not linked yet.
 :::
+
+---
+
+## Profile Pictures
+
+With `OIDC_PICTURE_CLAIM=picture`, OpenInvento takes over the [profile picture](../openinvento/user-management#profile-picture) from the provider at every login. It is off by default.
+
+This only works if the provider serves the pictures at its own address: the scheme, host and port have to be those of `OIDC_ISSUER`. OpenInvento doesn't fetch anything else, because the address can come from a profile that users edit themselves, and the server would otherwise send requests to any system it can reach. Providers that keep pictures somewhere else or ask for a token, for example Google and Microsoft, therefore stay without pictures.
+
+- A picture that somebody uploads in OpenInvento wins over the one from the provider.
+- If they remove the picture, it only comes back when the provider has another one.
+- If the provider has no picture any more, the one that came from there is removed.
+- A picture that can't be fetched never prevents the login. The log says why.
 
 ---
 

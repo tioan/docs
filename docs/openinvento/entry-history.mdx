@@ -11,7 +11,7 @@ OpenInvento records every change of an area, shelf, box or article: what it was 
 - **On the page of an entry**, in the card *History*: who created it, who changed it last, and behind a click all changes.
 - **For the whole inventory**, in *Inventory settings → History*. This list also has deleted entries. You can filter it by the kind of change and by person.
 
-All members of the inventory can see the history. Visitors of public pages can't.
+All members of the inventory can see the history. Visitors of public pages can't. Next to the name you see the [profile picture](./user-management#profile-picture) of the person, or their initials.
 
 ## What is recorded
 
@@ -23,13 +23,14 @@ All members of the inventory can see the history. Visitors of public pages can't
 | Changed | name, identifier, description, icon, category, tags, barcodes, fields, main photo |
 | Attachments and links | added, renamed, another kind, deleted |
 | Further photos | added, deleted, shown on or hidden from public pages |
+| Pieces | recorded, deleted, another serial number or note, no longer in stock, back in stock |
 
 If a change wasn't made in the app, the history says how: with an API key, by the AI chat, through MCP or by an import.
 
 It doesn't name the reason for a change of the quantity. Prices and shops of the purchases module are never part of it, because not every member may see them.
 
 :::note[Old texts stay]
-The history keeps the old text of a description or field. Something secret that you delete from an entry can still be read there.
+The history keeps the old text of a description, a field, a serial number or the note of a piece. Something secret that you delete from an entry can still be read there.
 :::
 
 ### Names of attachments
@@ -42,7 +43,6 @@ The address of a link and the names of photo files are never part of the history
 
 - changes from before the update that added the history
 - the order of further photos
-- serial numbers as long as the quantity stays the same
 - a category, tag or field that is deleted for all entries at once
 - changes in the Django admin, except deletions
 
