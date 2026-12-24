@@ -8,7 +8,7 @@ OpenInvento supports multiple users, team collaboration, and inventory sharing w
 
 ---
 
-## User Roles
+## Instance Administrators and Users
 
 OpenInvento distinguishes between two primary user levels:
 
@@ -19,7 +19,8 @@ OpenInvento distinguishes between two primary user levels:
 
 ### 2. Standard Users
 - Have access to inventories to which they belong or have been invited.
-- Can create and modify areas, shelves, boxes, articles, categories, and generate API keys for their own accounts.
+- What they can do there depends on their [role in the inventory](./roles).
+- Can create inventories, and generate API keys for their own accounts.
 - Cannot view or modify server-wide settings or backups.
 
 ---
@@ -33,9 +34,10 @@ Inventories in OpenInvento can be collaborative spaces shared among multiple tea
 If `ALLOW_INVENTORY_USER_INVITES=true` is enabled in your configuration:
 1. Navigate to **Inventory Settings** &rarr; **Members**.
 2. Select a registered user from the **Available Users** list.
-3. Click **Add Member**.
+3. Choose their [role](./roles): *Viewer*, *Borrower*, *Editor* or *Admin*.
+4. Click **Add Member**.
 
-The invited user immediately gains full access to browse, add, modify, and manage all components within that inventory.
+Only Admins of the inventory can invite, remove members and change roles. The invited user has access at once.
 
 ### Removing Members
 

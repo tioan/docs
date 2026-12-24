@@ -25,7 +25,7 @@ All of this is **disabled by default**. Each feature is turned on by its own var
 | `OIDC_GROUPS_CLAIM` | No | `groups` | Claim that lists the user's groups. Read from the ID token and the UserInfo response (UserInfo wins if both contain it). |
 | `OIDC_GROUP_SYNC` | No | `false` | Syncs inventory membership from the groups claim on every single sign-on login, see [Managed Inventories](#managed-inventories). Needs `OIDC_INVENTORY_GROUP_PREFIX`, `OIDC_GROUP_INVENTORIES` or both. |
 | `OIDC_INVENTORY_GROUP_PREFIX` | No | empty | Every group starting with this prefix gets its own inventory, created at the first login of a group member. Example: with `openinvento-`, the group `openinvento-workshop` gets the inventory `workshop`. |
-| `OIDC_GROUP_INVENTORIES` | No | empty | Maps groups to existing inventories, as a JSON object of group names to inventory IDs: `{"family": "6f1c…"}`. See [Mapping Groups to Existing Inventories](#mapping-groups-to-existing-inventories). |
+| `OIDC_GROUP_INVENTORIES` | No | empty | Maps groups to existing inventories, as a JSON object of group names to inventory IDs: `{"family": "6f1c…"}`. Can also set the [role of the members](#roles-from-groups). See [Mapping Groups to Existing Inventories](#mapping-groups-to-existing-inventories). |
 | `OIDC_ALLOWED_GROUPS` | No | empty | Comma-separated groups. If set, only members of at least one of them can log in via single sign-on. Works without `OIDC_GROUP_SYNC`. |
 | `OIDC_ADMIN_GROUP` | No | empty | Members of this group become instance administrators at login, other single sign-on users lose administrator access. Works without `OIDC_GROUP_SYNC`. |
 
@@ -90,17 +90,34 @@ In a managed inventory:
 
 - **Single sign-on members cannot be added or removed in OpenInvento**, and they cannot leave it. The **Shared with** section in the inventory settings shows "Members of this inventory are managed by single sign-on" and no invite button. To change who has access, change the group membership at the provider. The change takes effect at the user's next login.
 - **Members without single sign-on can still be removed**, for example local accounts that were members before the group was mapped. Only they have a remove button under **Shared with**. Removing the last member does not delete a managed inventory.
-- **Only instance administrators can delete it.** Members have no roles in OpenInvento, so otherwise any group member could delete the inventory and all its contents for the whole group. Instance administrators can also delete a managed inventory they are not a member of, for example one left without members (`DELETE /api/inventories/<inventory ID>/`).
-- **The name can be changed** by every member. The binding is the group, not the name.
+- **Only instance administrators can delete it.** Otherwise any Admin could delete the inventory and all its contents for the whole group. Instance administrators can also delete a managed inventory they are not a member of, for example one left without members (`DELETE /api/inventories/<inventory ID>/`).
+- **The name can be changed** by its Admins. The binding is the group, not the name.
 
 ### Mapping Groups to Existing Inventories
 
 To bind an existing inventory, for example one you have used before setting up single sign-on, log in as an instance administrator, select the inventory and open its settings. Instance administrators see the **Inventory ID** there, with a copy button. Add the group and the ID to `OIDC_GROUP_INVENTORIES` and recreate the container (`docker compose up -d`).
 
-- OpenInvento does not start if `OIDC_GROUP_INVENTORIES` is invalid: JSON that cannot be parsed, no JSON object, a group listed twice, an entry without a valid inventory ID, or an inventory mapped to more than one group. The log names the problem. Ignoring such an entry would silently release the inventory it protects.
+- OpenInvento does not start if `OIDC_GROUP_INVENTORIES` is invalid: JSON that cannot be parsed, no JSON object, a group listed twice, an entry without a valid inventory ID, or a role that doesn't exist. The log names the problem. Ignoring such an entry would silently release the inventory it protects.
 - An ID that is valid but belongs to no inventory (for example a copy-and-paste error) binds nothing, and the log shows `OIDC_GROUP_INVENTORIES maps group … to unknown inventory …` at every login of a group member. An inventory that is still bound to the group keeps its members until the mapping is fixed.
 - The mapping takes effect at the next login of a group member. The existing members of the inventory stay members until the sync removes them: the next login of a member who is not in the group removes them.
 - A mapping wins over the prefix. If a group already has an inventory through the prefix and you map the group to another inventory, the mapped inventory takes over the binding at the next login. The previous inventory becomes a normal inventory and keeps its members and contents.
+
+### Roles from Groups
+
+Every member of an inventory has a [role](../openinvento/roles). With a role in the mapping, the group decides about it:
+
+```bash
+OIDC_GROUP_INVENTORIES={"members": {"inventory": "6f1c…", "role": "borrower"}, "board": {"inventory": "6f1c…", "role": "admin"}}
+```
+
+- The roles are `viewer`, `borrower`, `editor` and `admin`. Another word stops the start.
+- The role is set at every login. Somebody in several groups of the inventory gets the highest role.
+- Nobody can change such a role in OpenInvento. The members page says so. To change it, change the groups at the provider; it takes effect at the next login. Members without single sign-on can still get any role by hand.
+- Give at least one group the role `admin`, or keep a local Admin. Otherwise nobody can manage the inventory.
+
+Without a role in the mapping, and for inventories through the prefix, new members become **Admin**. Later logins leave the role alone, so an Admin can lower it for good.
+
+Several groups can share one inventory. Then either all of them have a role or none, otherwise OpenInvento doesn't start.
 
 ### Releasing and Deleting Managed Inventories
 

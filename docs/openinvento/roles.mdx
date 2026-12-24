@@ -1,0 +1,64 @@
+---
+sidebar_position: 4.5
+---
+
+# Roles of members
+
+Every member of an inventory has one of four roles. Each role includes the ones before it.
+
+| Role | Can do |
+| --- | --- |
+| **Viewer** | See and search everything, save search results as a file, give back what they have borrowed |
+| **Borrower** | Also borrow, reserve and give back in their own name (needs the loans module) |
+| **Editor** | Also create, change and move entries, work with stock, photos, attachments, tags and labels, export the inventory, and give back what others have borrowed |
+| **Admin** | Also delete entries, manage categories and fields, members, settings and imports, and delete the inventory |
+
+OpenInvento hides what a role doesn't allow.
+
+:::note[After the update]
+Everybody who was a member before the roles existed is an Admin now and can do the same as before. You decide whose role to lower.
+:::
+
+Whoever creates an inventory is its Admin. An [instance administrator](./user-management) manages the server and has no role in an inventory from that.
+
+## Choose a role
+
+As an Admin, open **Inventory settings → Members**.
+
+- **New member:** choose the person and the role. *Viewer* is preselected; under *What the roles may do*, you can change that to *Editor*.
+- **Change a role:** click the role next to the name. It takes effect at once, also for the API keys, MCP tokens and open pages of that person.
+
+Before you lower a role or remove somebody, OpenInvento shows what depends on that person. Below *Editor*, public collections and a public sales page of that person close, and the purchases of the inventory need somebody else to own them. Open loans stay, and the person can still give them back.
+
+An inventory always keeps at least one Admin while it has other members. So the last Admin can't leave or lower their own role before somebody else is Admin. The last member can leave, which deletes the inventory with everything in it.
+
+If no Admin is left, for example because an account was deleted, an instance administrator finds the inventory under **Instance settings → Users** and makes one of the members Admin. They see its name and its members, but no entries.
+
+## Change what the roles may do
+
+An inventory has a few switches under **Inventory settings → Members → What the roles may do**. All of them are off at first:
+
+| Switch | Without it |
+| --- | --- |
+| Editors may delete entries | Only Admins delete entries or move them into another inventory. |
+| Borrowers may take pieces out of the stock | Only Editors and Admins change the stock. With the switch, Borrowers can take pieces but not add any, and can undo what they just took. |
+| Everybody sees the history | Editors see who changed an entry, and only Admins see the history of the whole inventory. |
+| Only Admins make things public | Editors can make collections, a sales page and contact pages public, too. The switch closes nothing that is public already; the page lists it. |
+
+Some modules have their own:
+
+- **Loans:** *Members only give back their own things*. Otherwise Editors can also give back what others have borrowed, and the person gets a notification.
+- **Stocktake:** *Only Admins start and finish a stocktake*. Editors still tick off and count.
+- **AI assistant:** *Also for members who aren't Admins*. Otherwise only Admins see the AI chat, because it needs the settings of the provider.
+
+## API keys, MCP and the AI chat
+
+They act with the present role of the person they belong to. An API key also has a scope, and both have to allow a request. A refused request gets the status 403 and the code `role_insufficient`. The AI chat and MCP only offer the tools that the role allows.
+
+## Single sign-on
+
+Groups of your identity provider can also decide about the roles, see [Single Sign-On Groups](../setup-installation/single-sign-on-groups#roles-from-groups).
+
+## Going back to an older version
+
+An older version of OpenInvento doesn't know the roles: there, **every member can do everything again**. Lower a role only if you are sure to stay on the new version, or remove those members before you go back.
