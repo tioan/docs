@@ -1,0 +1,115 @@
+---
+sidebar_position: 2
+---
+
+# Several Entries at Once
+
+Select entries in a list and move, tag, print or delete all of them in one go. Available after v1.9.0.
+
+---
+
+## Select Entries
+
+Click **Select** above the list on the page of an area, shelf or box, in the search, in a report of the Reports module, or on the page of the collected entries. On a touch screen, press and hold a card until it is selected.
+
+- **One by one**: click a card or a row, anywhere on it.
+- **A range**: click the first one, then hold the shift key and click the last one.
+- **Everything**: **Select all** in the bar at the bottom. With a filter, it only takes what matches. In the search, **All … found** also takes the results that are not on the screen yet.
+
+In a list with boxes and articles, **Select all** leaves out areas and shelves, because hardly any action is for both. You can still select them one by one.
+
+An action takes up to 500 entries. All of them have to be in the same inventory, so in a search over all inventories there is no selection.
+
+:::note[All or nothing]
+If an action isn't possible for one of the entries, nothing changes. The message names these entries, and a button takes them out of the selection so that you can go on with the rest.
+:::
+
+---
+
+## Actions
+
+Which actions you see depends on your role in the inventory. An action that doesn't fit the selected types is disabled and says why.
+
+| Action | For | What it does |
+| :--- | :--- | :--- |
+| **Move** | Shelves, boxes, articles | Moves them to another place in the same inventory |
+| **Tags** | All | Adds and removes tags. The other tags stay |
+| **Print labels** | All | Opens **Code Management** with these entries chosen |
+| **Delete** | All | Deletes them after showing what goes with them |
+| **Change category** | All | Icons and identifiers stay |
+| **Set a field** | All that show the field | Sets one field to the same value, or removes it. Not for barcodes and serial numbers |
+| **Change stock settings** | Articles | Stock tracking and minimum quantity |
+| **Move to another inventory** | All | See [below](#move-to-another-inventory) |
+| **Export as CSV** | All | Downloads a table with the columns you choose |
+| **Scan more** | All | Continues with the [collected entries](#collect-entries-by-scanning) |
+
+Modules can add their own actions, for example **Add to collection**.
+
+### Contents Stay Together
+
+What is in a selected box, shelf or area moves along with it and stays in it, even if you have selected it as well.
+
+### Delete
+
+The dialog shows how many entries go, including those that are only in something you have selected. For boxes you choose whether their contents are deleted too or move up to where the box was. The contents of areas and shelves are always deleted.
+
+If something is lent out, reserved, returned with an open problem or held for a buyer, the dialog names it, and you have to confirm that too.
+
+### Move to Another Inventory
+
+You need the right to delete in the old inventory and to edit in the new one. The dialog shows what will happen before anything moves.
+
+- **Comes along**: contents, photos, attachments, quantity, pieces, barcodes, label code and identifier.
+- **Matched by name**: category, tags and fields. Capitals don't matter. A field also needs the same type, and a selection field the same option.
+- **Missing tags** are created in the new inventory.
+- **Missing categories and fields** are not, because only Admins may create them. The dialog lists what would be lost, and you have to confirm it.
+- **Stays behind**: collections, offers and public contact pages.
+
+Nothing moves as long as something in it is lent out, reserved, returned with an open problem or held for a buyer, or if the new inventory already has the same identifier.
+
+:::warning[Printed labels]
+Labels with a label code keep working. Labels that were printed without one contain the old inventory and have to be printed again.
+:::
+
+---
+
+## Collect Entries by Scanning
+
+Open **Code Management** and click **Collect several**. Scan one label after another with the camera or a barcode scanner, and each entry is added to the list. A second scan of the same label changes nothing. Then use the actions as in any other list.
+
+**Scan more** in the bar takes a selection from another list along.
+
+The list is kept in the browser for each inventory until you close the tab. Nothing about it is stored on the server.
+
+---
+
+## API
+
+All endpoints take `POST` and accept [API keys](./externalAPI#authentication). The export works with every scope, everything else needs a key that may write.
+
+```http
+POST /api/entries/bulk/move/
+```
+```json
+{
+  "entries": ["3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f", "e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"],
+  "parent": "8a7b6c5d-4e3f-2a1b-0c9d-8e7f6a5b4c3d"
+}
+```
+
+`entries` has 1 to 500 UUIDs of one inventory.
+
+| Endpoint | Fields next to `entries` |
+| :--- | :--- |
+| `/api/entries/bulk/move/` | `parent`: UUID, or `null` for no place |
+| `/api/entries/bulk/tags/` | `add` and `remove`: lists of tag UUIDs |
+| `/api/entries/bulk/category/` | `category`: UUID or `null` |
+| `/api/entries/bulk/field/` | `field`, and `value` with an optional `notify_on_date`, or `"remove": true` |
+| `/api/entries/bulk/stock/` | `stock_tracking` and/or `minimum_quantity` (a number or `null`) |
+| `/api/entries/bulk/delete/` | `expected_count`, optional `keep_box_contents` and `include_busy` |
+| `/api/entries/bulk/inventory/` | `inventory`, `parent`, optional `drop_unmatched` |
+| `/api/entries/bulk/export/` | `columns`, for example `["name", "location", "field.colour"]` |
+
+The answer has the numbers of `changed` and `unchanged` entries. An error has a `code`, and `params` with the names (`entries`, at most 20) and `uuids` of what it is about.
+
+**Check first**: `delete` and `inventory` accept `"check_only": true`. Nothing changes, and the answer says what would happen. To delete, repeat the `count` of the check as `expected_count`. If entries in use should be deleted too, add `"include_busy": true`. If moving to another inventory would lose values, add `"drop_unmatched": true`.

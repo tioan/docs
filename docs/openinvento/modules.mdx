@@ -26,3 +26,13 @@ Owners turn it on per entry with **Show contact page when scanned** in the **Pub
 Visitors can send a message and optionally a way to reach them. All members of the inventory get it as a notification in OpenInvento; no email address or other member data is shown to the visitor. Messages are limited to 5 per hour per IP address.
 
 Signed-in users who scan the code still go to the entry. Codes of entries without the page, unknown codes and all codes while the module is disabled lead to the login page as before. The page needs QR codes that contain a link, see **URLs in QR codes** in the instance settings and [Barcodes & QR Labels](./barcodes-and-labels#what-a-qr-code-contains). Available after v1.5.0.
+
+### Reports module (`reports`)
+The Reports module finds entries that need attention. Open **Reports** in the sidebar and choose one of four reports:
+
+- **Incomplete entries**: without an image (articles and boxes), without a category or location (articles), or without a label code (all types).
+- **Unused articles**: nobody has changed, moved, taken or lent them out for 3, 6, 12 or 24 months. Changes of tags don't count, so you can tag what you find. What is lent out at the moment is never unused.
+- **Possible duplicates**: articles with the same product barcode, or with very similar names in the same category. Names with different numbers, such as *Screw M4* and *Screw M5*, are never duplicates.
+- **Coming dates**: date fields with a reminder in the next 30 days, for example best before dates.
+
+You can [select entries](./bulk-actions) in each report and act on them right away. Available after v1.9.0.
