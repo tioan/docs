@@ -1,0 +1,110 @@
+---
+sidebar_position: 4
+---
+
+# Copies & Templates
+
+Several shelves of the same kind, ten identical boxes, or articles that always share a category and a few fields: a copy or a template saves you from entering the same things again.
+
+- A **copy** starts from an existing entry and is created at the same place.
+- A **template** holds prefilled values for new entries and can be used anywhere in its inventory.
+
+Both are available after v1.9.0, to everyone who may create entries in the inventory.
+
+---
+
+## Duplicate an Entry
+
+Open an area, shelf, box or article and click **Duplicate**.
+
+1. **Name**: for a name with a number at the end, such as *Box 3*, the copies count on: *Box 4*, *Box 5* and so on. Names that are already taken at the same place are left out. Otherwise the name gets *(copy)* added.
+2. **How many**: up to 50 copies at once.
+3. **Contents** (areas, shelves and boxes):
+   - `Without the contents`: only the entry itself.
+   - `With the shelves and boxes in it`: the same structure, but empty.
+   - `With everything in it`: the articles too.
+4. **Copy the further photos**: off by default. The main photo always comes along.
+
+One request creates at most 200 new entries, contents included. The dialog shows the names and the number before anything is created.
+
+After several copies you get a list of them, from which you can print their labels or delete them again.
+
+:::note[What is never copied]
+Label codes, barcodes and serial numbers identify one thing, so every copy starts without them and gets an identifier of its own. Attachments stay with the original. Copied further photos aren't public until you show them.
+:::
+
+---
+
+## Templates
+
+### Create a Template
+
+- **From an entry**: open the menu next to **Duplicate** and choose **Save as template**. Its place, contents, barcodes, serial numbers, further photos and attachments don't come along.
+- **From scratch**: open **Inventory Settings** &rarr; **Templates** and click **New template**.
+
+A template is for one type of entry: areas, shelves, boxes or articles. It can hold a suggested name, a description, a category, field values, tags and a photo, for articles also a quantity, stock tracking and an icon.
+
+A name can only be used once per inventory. The type can't be changed later.
+
+### Use a Template
+
+Choose it under **Template** when you create an entry. The form is filled in, and you can change everything before you save. If you have already entered something, OpenInvento asks before it replaces it. The choice only appears once there is a template for this type.
+
+Entries don't stay connected to their template. Changing or deleting a template changes no entry.
+
+---
+
+## API
+
+The endpoints accept [API keys](./externalAPI#authentication). Reading templates works with every scope, everything else needs a key that may write.
+
+### Duplicate
+
+```http
+POST /api/entries/{entry_uuid}/duplicate/
+```
+```json
+{
+  "name": "Box 4",
+  "count": 3,
+  "contents": "containers",
+  "photos": false,
+  "check_only": false
+}
+```
+
+All fields are optional. `contents` is `none` (default), `containers` or `all`. With `"check_only": true` the answer tells what would be created, and nothing is created. More than 200 new entries are refused with the code `too_many_new_entries`.
+
+### Templates
+
+```http
+GET /api/entry-templates/?inventory={inventory_uuid}&type=article
+POST /api/entry-templates/
+PATCH /api/entry-templates/{template_uuid}/
+DELETE /api/entry-templates/{template_uuid}/
+```
+```json
+{
+  "inventory": "4f9d2a3e-7a1b-4b2e-8c3d-1e2f3a4b5c6d",
+  "type": "article",
+  "name": "Power tool",
+  "description": "With case and charger",
+  "category": "8a7b6c5d-4e3f-2a1b-0c9d-8e7f6a5b4c3d",
+  "field_values_input": [
+    {"field": "9d8c7b6a-5e4f-3a2b-1c0d-9e8f7a6b5c4d", "value": "Bosch"}
+  ]
+}
+```
+
+`name` is the name of the template, `entry_name` the suggested name of the entry. `tags` and `field_values_input` replace what is stored.
+
+To save an entry as template, name the entry instead of the values:
+
+```http
+POST /api/entry-templates/
+```
+```json
+{"from_entry": "3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f", "name": "Power tool"}
+```
+
+To create an entry with a template, send `"template": "{template_uuid}"` with [Create Entry](./externalAPI#create-entry). Values in the request win over the ones of the template.
